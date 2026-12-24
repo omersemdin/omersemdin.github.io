@@ -49,10 +49,11 @@ function chem(xi,form,ci,ov,cx=0){
   const ok=per.filter(x=>x!=null);
   return{per,links,team:ok.length?Math.round(ok.reduce((a,b)=>a+b,0)/ok.length*10):0};
 }
+const KIMYA=.0045; // kimyanın bir puanı oyuncu gücünü yüzde kaç oynatır (önce .007 idi)
 function effs(t,cond){
   const {xi,form}=t,ci=t.coach,c=ci==null?null:C[ci],ov=t.ov,ch=chem(xi,form,ci,ov,t.cx||0),sl=F[form],pm=c?(planMatch(t)-60)/40*1.2:0;
   const e=xi.map((id,i)=>{const p=P[id];if(!p)return null;
-    let v=p.o*fit(p,sl[i][0],c?.m.flex)*(1+(ch.per[i]-5)*.007)+(ov?.r?.includes(id)?-3:planFit(c,p)*.6+(ov?.g?.includes(id)?3:0))+pm+(t.roles?roleFit(p,sl[i][0],roleOf(t,i))*.5:0);
+    let v=p.o*fit(p,sl[i][0],c?.m.flex)*(1+(ch.per[i]-5)*KIMYA)+(ov?.r?.includes(id)?-3:planFit(c,p)*.6+(ov?.g?.includes(id)?3:0))+pm+(t.roles?roleFit(p,sl[i][0],roleOf(t,i))*.5:0);
     if(t.fresh?.includes(id))v+=c?.m.bench||0;
     if(cond)v*=1-(100-(cond[id]??100))*.0017;
     return v});
@@ -89,7 +90,7 @@ const canUse=(ids,form)=>['K','D','O','F'].every(g=>ids.filter(i=>P[i].g===g).le
 
 /* ---------- Maç motoru ---------- */
 const MENT={'-2':[.58,.6],'-1':[.77,.79],0:[1,1],1:[1.21,1.2],2:[1.4,1.46]},PRESS={'-1':[-.08,1.05,.78],0:[0,1,1],1:[.09,.92,1.38]};
-function newSide(t,i,x={}){return{c0:{...x.cond},ov:x.ov||null,fx:x.fx||[],cx:0,mn:{},i,xi:[...t.xi],bench:[...t.bench],form:t.form,coach:t.coach,ment:t.ment,press:t.press,tk:{...t.tk},roles:t.roles?[...t.roles]:null,sp:{...t.sp},mark:t.mark??null,cpu:t.cpu,cond:{...x.cond},y:{},r:{},off:[],fresh:[],subs:0,g:0,sh:0,on:0,xg:0,pos:0,foul:0,cor:0}}
+function newSide(t,i,x={}){return{late:x.late??null,c0:{...x.cond},ov:x.ov||null,fx:x.fx||[],cx:0,mn:{},i,xi:[...t.xi],bench:[...t.bench],form:t.form,coach:t.coach,ment:t.ment,press:t.press,tk:{...t.tk},roles:t.roles?[...t.roles]:null,sp:{...t.sp},mark:t.mark??null,cpu:t.cpu,cond:{...x.cond},y:{},r:{},off:[],fresh:[],subs:0,g:0,sh:0,on:0,xg:0,pos:0,foul:0,cor:0}}
 function newMatch(ta,a,tb,b,ko,seed=Math.random()*2**31|0,ha=false,x=null){const o={rs:seed};return seeded(o,()=>Object.assign(o,{ha,ref:x?.ref??3,inj:[],pw:null,so:null,n:0,g:0,gp:[],T:[newSide(ta,a,x?.s?.[0]),newSide(tb,b,x?.s?.[1])],m:0,p:1,add:1+(R()*3|0),ko,poss:0,log:[],goals:[],done:false,pen:null}))}
 const LIM={1:45,2:90,3:105,4:120};
 const nm=id=>P[id].s;
@@ -213,7 +214,7 @@ function foul(M,b,push){
   else if(r<yl){B.y[f]=1;bump(B,f,-.25);push('yellow',b,`Sert müdahale, ${nm(f)} sarı kart gördü.`,{id:f});if(M.ref>=4&&tk(B,'tackle')>0&&B.cx>-2){B.cx-=.5;if(B.cx===-.5)push('chem',b,'Hakem sert oyuna göz yummuyor, takımın sinirleri gerildi. Kimya düşüyor.')}}
 }
 function sub(M,i,out,inn,push){
-  const s=M.T[i],k=s.xi.indexOf(out);if(s.subs>=MAXSUB||k<0||!s.bench.includes(inn)||M.done)return false;
+  const s=M.T[i],k=s.xi.indexOf(out);if(s.subs>=MAXSUB||k<0||!s.bench.includes(inn)||M.done||(inn===s.late&&M.p<2))return false;
   s.xi[k]=inn;s.bench=s.bench.filter(x=>x!==inn);s.off.push(out);s.fresh.push(inn);if(s.roles)s.roles[k]=bestRole(P[inn],F[s.form][k][0]);s.subs++;s.cond[inn]=s.c0[inn]??100;s.r[inn]=6.4;
   const o={k:'sub',s:i,t:`Değişiklik: ${nm(inn)} girdi, ${nm(out)} çıktı.`,m:''+Math.min(M.m,LIM[M.p]),sc:[M.T[0].g,M.T[1].g]};
   if(push)push('sub',i,o.t);else M.log.push(o);return o;
@@ -235,7 +236,7 @@ function injury(M,i,push){
   const n=r<.4?0:r<.72?1:r<.88?2+(R()*2|0):r<.96?4+(R()*3|0):99;M.inj.push({id,s:i,n});
   if(!n){s.cond[id]=Math.max(25,(s.cond[id]??100)-12);push('inj',i,`${nm(id)} darbe aldı ama oyuna devam ediyor. Enerjisi düştü.`,{id,n});return}
   const w=n>90?'Sezonu kapattı!':`${n} maç yok.`;let best=null;
-  if(s.subs<MAXSUB)for(const b of s.bench){const v=P[b].o*fit(P[b],F[s.form][k][0]);if(!best||v>best[0])best=[v,b]}
+  if(s.subs<MAXSUB)for(const b of s.bench){if(b===s.late&&M.p<2)continue;const v=P[b].o*fit(P[b],F[s.form][k][0]);if(!best||v>best[0])best=[v,b]}
   push('inj',i,`${nm(id)} sakatlandı ve devam edemiyor. ${w}`,{id,n});
   if(best)sub(M,i,id,best[1],push);else{s.xi[k]=null;s.off.push(id);push('note',i,'Yedek ya da değişiklik hakkı kalmadı, takım eksik devam ediyor.')}
 }

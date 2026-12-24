@@ -34,17 +34,22 @@ function afterMatch(S,f,M,ln=[]){
 function signBest(S,t,out){const g=P[out].g,p=freeP(S).filter(p=>p.g===g&&okP(S,p.id)).sort((a,b)=>b.o-a.o)[0];if(p)t.bench.push(p.id)}
 /* ---- Ödüller ve cezalar ---- */
 const RW={loan:['Ödünç oyuncu','Rakibin dışındaki bir takımdan bir oyuncu bu maç senin için oynar.'],boost:['Player Boost','Seçtiğin oyuncu +3 güçlenir ve herkese yeşil kimya verir.'],drain:['Kondisyon düşürme','Rakip takım maça %85 enerjiyle başlar.'],stain:['Oyuncu lekeleme','Rakibin en iyi oyuncusu 3 reyting düşer, herkese kırmızı kimya verir, hocasından güç alamaz.'],out5:['Adam eksiltme','Rakibin bir oyuncusu sakatlanır, ilk yarının son 5 dakikasını bir kişi eksik oynarlar.'],ital:['Italiano futbolu','Takımın maça %110 enerjiyle başlar.']};
-const PN={yorgun:['Yorgun takım','Takım maça %85 enerjiyle başlar, rakip kondisyon düşürme kullanırsa %75.'],depre:['Depresyon','En iyi oyuncun 3 reyting düşer, herkese kırmızı kimya verir, hocasından güç alamaz.'],kadi:['Kadıköy deplasmanı','Kazanma şansın %3 düşer.'],meler:['Halil Umut Meler','Takımına daha çok faul çalınır, kart riskin %25 artar.'],altin:['Hamit Altıntop','Şutlarının direkte patlama ihtimali %10 artar.']};
+const PN={yorgun:['Yorgun takım','Takım maça %85 enerjiyle başlar, rakip kondisyon düşürme kullanırsa %75.'],depre:['Depresyon','En iyi oyuncun 3 reyting düşer, herkese kırmızı kimya verir, hocasından güç alamaz.'],kadi:['Kadıköy deplasmanı','Kazanma şansın %3 düşer.'],meler:['Halil Umut Meler','Takımına daha çok faul çalınır, kart riskin %25 artar.'],altin:['Hamit Altıntop','Şutlarının direkte patlama ihtimali %10 artar.'],cikar:['Oyuncu çıkarma','Rakip, kaleci dışında bir oyuncunu yedeğe çeker. O oyuncu ancak ikinci yarıda oyuna girebilir.']};
 const topP=t=>t.xi.filter(x=>x!=null).sort((a,b)=>P[b].o-P[a].o)[0];
 // Maçta kullanılacak kadro kopyası
 const snapT=(S,t)=>JSON.parse(JSON.stringify({form:t.form,xi:t.xi,bench:benchOk(S,t),coach:t.coach,ment:t.ment|0,press:t.press|0,tk:t.tk||{},roles:t.roles||null,sp:t.sp||{},mark:t.mark??null}));
+// Oyuncu çıkarma cezası: seçilen oyuncu yedeğe iner, yerine o mevkinin en iyi yedeği çıkar
+const topOut=t=>t.xi.slice(1).filter(x=>x!=null&&P[x].g!=='K').sort((a,b)=>P[b].o-P[a].o)[0];
+function applyCut(S,t,id){const k=t.xi.indexOf(id);if(k<1||P[id].g==='K')return false;const pos=F[t.form][k][0];let m=null;
+  for(const b of t.bench){if(P[b].g==='K')continue;const v=slotV(S,b,pos);if(v>0&&(!m||v>m[0]))m=[v,b]}if(!m)return false;
+  t.xi[k]=m[1];t.bench.splice(t.bench.indexOf(m[1]),1,id);if(t.roles)t.roles[k]=bestRole(P[m[1]],pos);for(const q in t.sp||{})if(t.sp[q]===id)t.sp[q]=null;t.late=id;return true}
 // Hakem, yorgunluk, ödül ve cezalardan maç bağlamı üret. t: iki kadro, rw: kullanılan ödüller, pn: çekilen cezalar
 function makeCtx(S,f,t,rw,pn){
   return{ref:refOf(f)[1],s:[0,1].map(k=>{const o=1-k,m=rw[k]?.k,e=rw[o]?.k,p=pn[k],tired=p==='yorgun',cap=tired&&e==='drain'?.75:tired||e==='drain'?.85:1,cond={};
     for(const id of [...t[k].xi,...t[k].bench])if(id!=null){const v=Math.round(fresh_(S,id)*cap*(m==='ital'?1.1:1));if(v!==100)cond[id]=v}
     const g=m==='boost'&&rw[k].id!=null?[rw[k].id]:null,r=[];if((e==='stain'||p==='depre')&&topP(t[k])!=null)r.push(topP(t[k]));
     const fx=[];if(e==='out5')fx.push('out5');if(['kadi','meler','altin'].includes(p))fx.push(p);
-    return{cond,ov:g||r.length?{...(g?{g}:{}),...(r.length?{r}:{})}:null,fx}})}}
+    return{late:t[k].late??null,cond,ov:g||r.length?{...(g?{g}:{}),...(r.length?{r}:{})}:null,fx}})}}
 /* ---- Bahis ---- */
 const MK=[['w','Maç sonucu',[[0,'Ev sahibi'],[1,'Beraberlik'],[2,'Deplasman']]],['g','Toplam gol'],['c','Toplam kart'],['p','Penaltı olur mu?',[[1,'Olur'],[0,'Olmaz']]],['r','Kırmızı kart çıkar mı?',[[1,'Çıkar'],[0,'Çıkmaz']]],['v','Hakem VAR\'a gider mi?',[[1,'Gider'],[0,'Gitmez']]]];
 const mkOpt=(k,o)=>k==='g'||k==='c'?[[1,`${String(o['l'+k]).replace('.',',')} üst`],[0,`${String(o['l'+k]).replace('.',',')} alt`]]:MK.find(m=>m[0]===k)[2];

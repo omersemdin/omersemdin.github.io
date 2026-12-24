@@ -265,6 +265,10 @@ function makeView(H){
   // Golü yakın kameradan yeniden canlandır
   vis.replay=o=>{vis.rep=o;vis.dark=1;sync();sim.mode='play';sim.side=o.s;sim.b.out=0;if(o.kind==='pen'){M().pw={s:o.s,sh:o.sh};penSetup();Q({max:600});penKick(o)}else shotScene(o);if(vis.q[0]?.fade)vis.q[0].t0=140};
   vis.gateReset=()=>{vis.mt=MINUTE};
+  // Taktik molası: top taca çıkar, moladan sonra taçla başlar
+  vis.throwOut=()=>{const b=sim.b;Q({on:()=>{top();sim.pin={};sim.free=false;sim.mode='play';sim.chg=null;kickTo(clamp(b.x+rnd(-6,6),4,101),b.y<34?-1.3:FW+1.3,{sp:19,h:.7})},till:()=>!sim.fl,max:2200},{on:()=>{b.out=1;sim.hold=null;sim.mode='stand'},max:450})};
+  vis.throwIn=()=>{const b=sim.b;if(b.y>0&&b.y<FW)return;const j=1-(sim.side||0),x=b.x,y=b.y<34?-.6:FW+.6;
+    Q({on:()=>{clear();sim.side=j;sim.hold=null;b.out=1;sim.thr=nearest(j,b);sim.pin[j*20+sim.thr]=[x,y,1]},till:()=>{const a=A(j,sim.thr);return!a||hyp(a.x-x,a.y-y)<1},max:1800},{on:()=>{b.out=0;sim.pin={};sim.hold=sim.thr;sim.dwell=.35;sim.free=true},max:60})};
   vis.start=()=>{sync();if(M().n&&!M().pw&&!M().done){sim.flip=M().p%2?0:1;line(M().poss||0,sim.flip);vis.q.push(...kickoff(M().poss||0,sim.flip))}else sim.mode='kick'};
   /* ---- Çizim ---- */
   let bg=null;const BS=11,PAD=11;
