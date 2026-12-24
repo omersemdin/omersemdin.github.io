@@ -30,12 +30,13 @@ function link(a,b){
   if(!v&&o>=8)v=.5;
   return Math.min(2,v);
 }
-const coachLink=(c,p)=>c?(c.cl.some(x=>p.cl.includes(x))?2:c.nat===p.nat?1:0):0;
 function planFit(c,p){
   if(!c)return 0;
   const w=c.w[p.g];let s=0,t=0;for(const k in w){s+=p.at[k]*w[k];t+=w[k]}
   return clamp(Math.round((s/t-(p.g==='K'?88:82)+ADJ)/3),-3,4);
 }
+// Hocanın kimyaya etkisi yalnızca oyun tarzından gelir, kulübü ve ülkesi sayılmaz
+const styleFit=(c,p)=>{const f=planFit(c,p);return f>=4?2:f>=2?1:f<=-2?-1:0};
 // xi: 11 oyuncu id'si (boşsa null)
 // ov: {g:[herkese yeşil bağ veren], r:[herkese kırmızı bağ veren]}, cx: takım kimyasına ek
 function chem(xi,form,ci,ov,cx=0){
@@ -43,7 +44,7 @@ function chem(xi,form,ci,ov,cx=0){
   const links=LINKS[form].map(([i,j])=>{const a=P[xi[i]],b=P[xi[j]];if(!a||!b)return[i,j,-1];const v=ov?.r?.some(x=>x===a.id||x===b.id)?0:ov?.g?.some(x=>x===a.id||x===b.id)?2:link(a,b);n[i][0]+=v;n[i][1]++;n[j][0]+=v;n[j][1]++;return[i,j,v]});
   const per=xi.map((id,i)=>{const p=P[id];if(!p)return null;
     const ft=fit(p,sl[i][0],c?.m.flex);
-    let v=2+(n[i][1]?5*Math.min(1,n[i][0]/n[i][1]/1.1):0)+(ov?.r?.includes(id)?0:coachLink(c,p))+(ft===1?1:0)+(c?.m.chem||0)+cx;
+    let v=2+(n[i][1]?5*Math.min(1,n[i][0]/n[i][1]/1.1):0)+(ov?.r?.includes(id)?0:styleFit(c,p))+(ft===1?1:0)+(c?.m.chem||0)+cx;
     if(c&&c.f.includes(form))v+=.5;
     return clamp(Math.round(v*(ft<.9?.6:1)),0,10)});
   const ok=per.filter(x=>x!=null);
@@ -277,7 +278,7 @@ function autoPick(t,taken,noise=2.5){
     for(const p of free){let bv=0;
       F[t.form].forEach(([pos],i)=>{if(now[i]==null&&LINE[pos]===p.g){
         let l=0,n=0;for(const [a,b] of LINKS[t.form]){const o=a===i?b:b===i?a:-1;if(o>=0&&now[o]!=null){l+=link(p,P[now[o]]);n++}}
-        const v=p.o*fit(p,pos,c.m.flex)+planFit(c,p)*.8+(n?l/n*3:1)+coachLink(c,p);if(v>bv)bv=v}});
+        const v=p.o*fit(p,pos,c.m.flex)+planFit(c,p)*.8+(n?l/n*3:1)+styleFit(c,p)*.5;if(v>bv)bv=v}});
       if(!bv)continue;bv+=R()*noise-(p.g==='K'?2.5:0);if(!best||bv>best[0])best=[bv,p.id]}
   }else for(const p of free){if((p.g==='K')!==(!t.bench.some(b=>P[b].g==='K')&&free.some(q=>q.g==='K')&&t.bench.length>1))continue;const same=t.bench.filter(b=>P[b].g===p.g).length;const v=p.o+planFit(c,p)-same*6+R()*noise;if(!best||v>best[0])best=[v,p.id]}
   return best[1];

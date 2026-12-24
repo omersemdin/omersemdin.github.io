@@ -644,7 +644,27 @@ Carlos Alberto Parreira;Parreira;Brezilya;Fenerbahçe;4-3-1-2,4-4-2;counter;Saki
 Didi;Didi (TD);Brezilya;Fenerbahçe;4-3-3,4-2-3-1;poss;Samba dersleri;Top ayakta, zarif paslar.
 Todor Veselinović;;Sırbistan;Fenerbahçe;4-3-3,4-4-2;attack;103 gollü sezon;Durmadan hücum. Kaç yediğine bakma, kaç attığına bak.
 Brian Birch;;İngiltere;Galatasaray;4-4-2;direct;Kondisyon ve direkt oyun;Üst üste üç şampiyonluk getiren fizik gücü.
-Gündüz Kılıç;Baba Gündüz;Türkiye;Galatasaray,Beşiktaş,Fenerbahçe;4-2-3-1,4-3-3;star;Baba şefkati;Yıldızları tek yürek yapar, en iyi üç oyuncu coşar.`);
+Gündüz Kılıç;Baba Gündüz;Türkiye;Galatasaray,Beşiktaş,Fenerbahçe;4-2-3-1,4-3-3;star;Baba şefkati;Yıldızları tek yürek yapar, en iyi üç oyuncu coşar.
+Vincenzo Italiano;Italiano;İtalya;Beşiktaş,Fiorentina,Bologna,Spezia;4-3-3,4-2-3-1;gegen;Yüksek hat, cesur pres;Önde basar, topu hemen geri ister.
+İsmail Kartal;İ. Kartal;Türkiye;Fenerbahçe,Ankaragücü,Konyaspor,Rizespor,Sivasspor;4-2-3-1,4-3-3;attack;99 puan, 99 gol;Durmadan hücum, bol gol. Arkada biraz boşluk kalır.
+Domenico Tedesco;;İtalya;Fenerbahçe,Schalke,RB Leipzig,Spartak Moskova;3-5-2,4-2-3-1;bal;Defterli hoca;Rakibe göre plan yapar, takımı dengede tutar.
+Slaven Bilić;;Hırvatistan;Beşiktaş,West Ham,Hajduk Split,Everton,Lokomotiv Moskova;4-2-3-1,4-4-2;fight;Rock yıldızı;Yürekle oynatır, güçlü rakibe karşı coşar.
+Zico;Zico (TD);Brezilya;Fenerbahçe,Flamengo,Udinese,CSKA Moskova,Olympiakos;4-3-1-2,4-4-2;star;Avrupa'da çeyrek final;Yıldızlara güvenir, en iyi üç oyuncu coşar.
+Yılmaz Vural;;Türkiye;Kasımpaşa,Antalyaspor,Konyaspor,Bursaspor,Elazığspor;4-4-2,4-2-3-1;fight;Kulübede tek kişilik şov;Kenarda yerinde durmaz, küçük takımı deve çevirir.
+Tolunay Kafkas;;Türkiye;Kayserispor,Gaziantepspor,Trabzonspor,Karabükspor;4-2-3-1,4-3-3;disc;Kupa canavarı;Sıkı savunma, az hata, duran topta tehlike.
+John Toshack;;Galler;Beşiktaş,Real Madrid,Real Sociedad,Swansea,Sporting,Liverpool;5-3-2,3-5-2;direct;Üç stoper, uzun top;Güçlü forvetleri erkenden topla buluşturur.
+Igor Tudor;;Hırvatistan;Galatasaray,Karabükspor,Juventus,Lazio,Marsilya,Udinese,Verona,Hajduk Split;3-4-3,3-5-2;gegen;Adam adama pres;Sahanın her yerinde ikili mücadele, yüksek tempo.
+Jorge Jesus;J. Jesus;Portekiz;Fenerbahçe,Benfica,Sporting,Flamengo;4-4-2,3-5-2;attack;Hepiniz hücuma;Çift forvet, yüksek hat. Çok atar, arkada açık verir.
+José Mourinho;;Portekiz;Fenerbahçe,Porto,Chelsea,Inter,Real Madrid,Man United,Roma;4-2-3-1,3-5-2;counter;Özel biri;Kapanır, rakibin hatasını kontrayla cezalandırır.
+Eric Gerets;;Belçika;Galatasaray,Marsilya,PSV;4-4-2,4-2-3-1;wing;Aslan yürekli hücum;Kanatlardan bindirir, son dakikaya kadar bırakmaz.
+Graeme Souness;;İskoçya;Galatasaray,Liverpool,Rangers,Blackburn;4-4-2;fight;Kadıköy'e bayrak;Sert, inatçı, büyük maçların adamı.
+Karl-Heinz Feldkamp;Feldkamp;Almanya;Galatasaray,Beşiktaş,Kaiserslautern;4-4-2,3-5-2;bal;Kalli usulü denge;Gençlere güvenir, yedekler oyuna hazır girer.
+Rıza Çalımbay;;Türkiye;Beşiktaş,Sivasspor,Denizlispor,Antalyaspor,Trabzonspor;4-2-3-1,4-4-2;direct;Atom Karınca;Koşan, mücadele eden, dikine oynayan takım.
+Samet Aybaba;;Türkiye;Beşiktaş,Trabzonspor,Bursaspor,Gençlerbirliği;4-4-2,4-2-3-1;wing;Gençlere forma;Hızlı kanatlar ve cesur gençler.
+Hikmet Karaman;H. Karaman;Türkiye;Rizespor,Kayserispor,Gaziantepspor,Ankaragücü,Bursaspor;4-2-3-1,4-4-2;counter;Kümede tutan adam;Sağlam durur, hızlı çıkar.
+Hamza Hamzaoğlu;;Türkiye;Galatasaray,Bursaspor,Akhisarspor;4-2-3-1,4-3-3;star;Dördüncü yıldız;Yıldızları rahat bırakır, takım kimyası artar.
+Frank Rijkaard;Rijkaard (TD);Hollanda;Galatasaray,Barcelona,Milan,Ajax;4-3-3;poss;Total futbol;Üç forvet, bol pas, top hep bizde.
+Roberto Mancini;Mancini (TD);İtalya;Galatasaray,Inter,Man City,Fiorentina,Lazio,Sampdoria;4-3-1-2,4-2-3-1;disc;Atkılı disiplin;Az gol yer, işini sessizce bitirir.`);
 Object.assign(FLAG,{Türkiye:'#e30a17','Sırbistan':'H#c6363c,#0c4076,#fff','İrlanda':'V#169b62,#fff,#ff883e','Fildişi Sahili':'V#f77f00,#fff,#009e60','Mısır':'H#ce1126,#fff,#111','Meksika':'V#006847,#fff,#ce1126','Slovenya':'H#fff,#005da4,#ed1c24','İsviçre':'V#d52b1e,#fff,#d52b1e','Japonya':'V#fff,#bc002d,#fff','Gürcistan':'V#fff,#f00,#fff','Rusya':'H#fff,#0039a6,#d52b1e','Ekvador':'H#fd0,#fd0,#034ea2,#ed1c24','Fas':'#c1272d','Avusturya':'H#ed2939,#fff,#ed2939','Kanada':'V#f00,#fff,#f00','G. Kore':'V#fff,#cd2e3a,#0047a0,#fff','Norveç':'V#ba0c2f,#fff,#00205b,#ba0c2f','Kolombiya':'H#fcd116,#fcd116,#003893,#ce1126','Gana':'H#ce1126,#fcd116,#006b3f','Gine':'V#ce1126,#fcd116,#009460','Nijerya':'V#008751,#fff,#008751','ABD':'H#b22234,#fff,#3c3b6e','Jamaika':'H#009b3a,#fed100,#111','Senegal':'V#00853f,#fdef42,#e31b23','Karadağ':'#c40308','Slovakya':'H#fff,#0b4ea2,#ee1c25','Yunanistan':'H#0d5eaf,#fff,#0d5eaf','Bosna-Hersek':'V#002395,#fecb00,#002395','Kosova':'V#244aa5,#d0a650,#244aa5','Avustralya':'V#00008b,#fff,#f00','Panama':'V#fff,#d21034,#005293','Yeşil Burun Adaları':'H#003893,#fff,#cf2027,#003893','Kongo DC':'V#007fff,#f7d618,#ce1021','Mali':'V#14b53a,#fcd116,#ce1126','İzlanda':'V#02529c,#fff,#dc1e35,#02529c','Gabon':'H#009e60,#fcd116,#3a75c4','Benin':'V#008751,#fcd116,#e8112d','Arnavutluk':'#e41e20','Özbekistan':'H#0099b5,#fff,#1eb53a','Kongo':'V#009543,#fbde4a,#dc241f','K. Makedonya':'V#d20000,#ffe600,#d20000','Madagaskar':'V#fff,#fc3d32,#007e3a','Tanzanya':'H#1eb53a,#fcd116,#00a3dd','Gine-Bissau':'V#ce1126,#fcd116,#009e49','Venezuela':'H#fc0,#00247d,#cf142b','Çad':'V#002664,#fecb00,#c60c30','Gambiya':'H#ce1126,#0c1c8c,#3a7728'});
 const mk=(X,id0)=>{const o=[];for(const g of 'KDOF')for(const l of X[g].split('\n')){const [nn,nat,pos,cl,yr,ov,ty]=l.split(';'),[n,s]=nn.split('|');let h=7;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;
   if(!TYPE[g][ty])throw Error(l);const at=TYPE[g][ty].map(d=>{h=(h*1103515245+12345)>>>0;return Math.max(22,Math.min(98,+ov+d+(h>>>16)%5-2))});
@@ -654,7 +674,7 @@ const ids=a=>a.map((c,id)=>({...c,id}));
 const CATS={
 w:{n:'Dünya, tüm zamanlar',d:'Gelmiş geçmiş en iyiler, 40 hoca',P:[...P,...mk(XW,P.length)],C:ids([...C,...CWX])},
 wc:{n:'Dünya, güncel',d:'2026-27 sezonunun yıldızları, 40 hoca',P:mk(XWC,0),C:ids([...C,...CWX])},
-t:{n:'Süper Lig, tüm zamanlar',d:'Türkiye liginden geçen efsaneler, 20 hoca',P:mk(XT,0),C:ids(CT)},
-tc:{n:'Süper Lig, güncel',d:'2026-27 kadroları, 20 hoca',P:mk(XTC,0),C:ids(CT)}};
+t:{n:'Süper Lig, tüm zamanlar',d:'Türkiye liginden geçen efsaneler, 40 hoca',P:mk(XT,0),C:ids(CT)},
+tc:{n:'Süper Lig, güncel',d:'2026-27 kadroları, 40 hoca',P:mk(XTC,0),C:ids(CT)}};
 let CAT='w',ADJ=0;
 function usePool(c){if(!CATS[c])c='w';if(CAT===c&&ADJ!==null&&P===CATS[c].P)return;CAT=c;P=CATS[c].P;C=CATS[c].C;ADJ=91.4-P.reduce((a,p)=>a+p.o,0)/P.length;roleBase()}

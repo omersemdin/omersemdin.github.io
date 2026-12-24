@@ -64,15 +64,20 @@ function makeView(H){
       sim.hk=sim.hold;sim.hs=sim.side;sim.hid=sim.hold==null?null:M().T[sim.side].xi[sim.hold]}else sim.hid=null;const b=sim.b,G=[shape(0),shape(1)];
     if(sim.fl){const f=sim.fl;f.t+=dt;const p=Math.min(1,f.t/f.T),e=f.shot?p:1-Math.pow(1-p,1.35);
       if(f.to&&M().T[f.to[0]].xi[f.to[1]]!==f.tid)f.to=null;
-      if(f.to&&!f.lock){const r=A(...f.to);if(r&&p<.75){const l=dt*3;f.x1=lerp(f.x1,clamp(r.x+r.vx*(f.T-f.t)*.5,1,104),l);f.y1=lerp(f.y1,clamp(r.y+r.vy*(f.T-f.t)*.5,1,67),l)}}
       b.x=lerp(f.x0,f.x1,e);b.y=lerp(f.y0,f.y1,e);b.z=4*f.h*p*(1-p)+f.up*p;
-      if(p>=1){sim.fl=null;if(!f.up)b.z=0;if(f.park)b.set=1;if(f.to&&A(...f.to)){const r=A(...f.to);sim.side=f.to[0];if(dist(r,b)<1.9){sim.hold=f.to[1];sim.dwell=rnd(.25,.9)}else sim.hold=null}}}
+      const rc=f.to?A(...f.to):null,early=rc&&!f.shot&&p>.5&&p<1&&b.z<.9&&dist(rc,b)<1.15;
+      if(p>=1||early){sim.fl=null;if(!f.up)b.z=0;if(f.park)b.set=1;if(rc){const was=sim.side;sim.side=f.to[0];if(early||dist(rc,b)<1.9){grab(f.to[1],rnd(.25,.85));if(f.cut&&was!==sim.side)tag(rc,'Araya girdi')}else sim.hold=null}
+        // kimse yetişmediyse top bir süre daha yuvarlanır
+        if(sim.hold==null&&!f.shot&&!f.park&&!b.out){const l=hyp(f.x1-f.x0,f.y1-f.y0)||1,q=Math.min(6,l/f.T*.3);b.vx=(f.x1-f.x0)/l*q;b.vy=(f.y1-f.y0)/l*q}}}
+    else if(sim.hold==null&&!b.set&&!b.out&&(b.vx||b.vy)){b.x=clamp(b.x+b.vx*dt,.6,104.4);b.y=clamp(b.y+b.vy*dt,.6,67.4);const v=hyp(b.vx,b.vy),q=Math.max(0,v-3.6*dt)/(v||1);b.vx*=q;b.vy*=q}
     // baskı sırası
-    const pr=[[],[]],ds=1-sim.side;M().T[ds].xi.forEach((id,k)=>{const a=sim.ag[id];if(a&&k)pr[ds].push([dist(a,sim.fl?{x:sim.fl.x1,y:sim.fl.y1}:b),k])});pr[ds].sort((x,y)=>x[0]-y[0]);
-    let chase=-1;if(!sim.fl&&sim.hold==null&&sim.mode==='play'&&!b.out&&!b.set)chase=nearest(sim.side,b,-1,bu(sim.side)<14);
+    const pr=[[],[]],ds=1-sim.side;M().T[ds].xi.forEach((id,k)=>{const a=sim.ag[id];if(a&&k)pr[ds].push([dist(a,sim.fl?{x:sim.fl.x1,y:sim.fl.y1}:b),k])});pr[ds].sort((x,y)=>x[0]-y[0]);const tb=sim.fl&&!sim.fl.shot?{x:sim.fl.x1,y:sim.fl.y1}:b;
+    let chase=-1,rival=-1;if(!sim.fl&&sim.hold==null&&sim.mode==='play'&&!b.out&&!b.set){chase=nearest(sim.side,b,-1,bu(sim.side)<14);if(sim.free)rival=nearest(1-sim.side,b,-1,bu(1-sim.side)<14)}
+    const near2=[];if(sim.hold!=null&&!sim.fl){const h=A(sim.side,sim.hold);if(h)near2.push(...M().T[sim.side].xi.map((id,k)=>[id!=null&&k&&k!==sim.hold&&sim.ag[id]?dist(sim.ag[id],h):99,k]).sort((x,y)=>x[0]-y[0]).slice(0,3).map(x=>x[1]))}
     each((a,i,k)=>{
       let t,fast=0;const key=i*20+k,g=G[i];
-      if(sim.pin[key]){t=[sim.pin[key][0],sim.pin[key][1]];fast=sim.pin[key][2]}
+      if(sim.fl&&sim.fl.to&&!sim.fl.shot&&sim.fl.to[0]===i&&sim.fl.to[1]===k){t=[sim.fl.x1,sim.fl.y1];fast=1.05}
+      else if(sim.pin[key]){t=[sim.pin[key][0],sim.pin[key][1]];fast=sim.pin[key][2]}
       else if(sim.mode==='kick'){t=spot(i,k);fast=.8}
       else if(sim.mode==='stand'){t=[a.x+Math.sin(sim.t+a.w)*.8,a.y+Math.cos(sim.t*.8+a.w)*.8]}
       else{
@@ -80,14 +85,15 @@ function makeView(H){
           else if(g.has&&k&&k!==sim.hold){const f=(slot(i,k)[2]-20)/66,q=Math.random();a.run=f>.45?(q<.55?[0,rnd(9,17),rnd(-7,7)]:q<.8?[0,rnd(-13,-6),rnd(-4,4)]:[0,2,rnd(-14,14)]):[0,rnd(-3,8),rnd(-6,6)];a.rt=rnd(.8,1.9)}else a.rt=rnd(.6,2)}
         const isR=sim.fl&&sim.fl.to&&sim.fl.to[0]===i&&sim.fl.to[1]===k;
         if(isR){t=[sim.fl.x1,sim.fl.y1];fast=1}
-        else if(i===sim.side&&chase===k){t=[b.x,b.y];fast=1}
+        else if(chase>=0&&k===(i===sim.side?chase:rival)){const a_=hyp(b.x-a.x,b.y-a.y)/a.vm;t=[b.x+(b.vx||0)*Math.min(.6,a_),b.y+(b.vy||0)*Math.min(.6,a_)];fast=1.05}
+        else if(sim.fl?.near&&sim.fl.near[0]===i&&sim.fl.near[1]===k){const f=sim.fl,l=hyp(f.x1-f.x0,f.y1-f.y0)||1;t=[f.x1+(f.x1-f.x0)/l*2.2,f.y1+(f.y1-f.y0)/l*2.2];fast=1}
         else if(i===sim.side&&sim.hold===k){t=drib(a,i,k,g);fast=k===0?.3:.72}
         else{const q=goal(a,i,k,G);t=xy(i,q[0],q[1]);if(a.run&&a.run[1]>6)fast=.95;
           if(i===ds&&k){const n=pr[ds].findIndex(x=>x[1]===k),hard=g.s.press>0||tk(g.s,'trans')>0,b0=bu(i),soft=g.s.press<0&&b0>62;
             if(k===sim.chg){t=[b.x,b.y];fast=1.15}
-            else if(n===0){const gx=xy(i,0,34),d=hyp(gx[0]-b.x,gx[1]-b.y)||1,off=soft?7:sim.hold===0?9:1.9;t=[b.x+(gx[0]-b.x)/d*off,b.y+(gx[1]-b.y)/d*off];fast=soft?.5:.95}
-            else if(n===1&&pr[ds][1][0]<22){const gx=xy(i,0,34),d=hyp(gx[0]-b.x,gx[1]-b.y)||1,off=hard?3:6;t=[lerp(t[0],b.x+(gx[0]-b.x)/d*off,.7),lerp(t[1],b.y+(gx[1]-b.y)/d*off,.7)];fast=hard?.9:.6}}
-          else if(i===sim.side&&k&&sim.hold!=null&&sim.hold!==k){const h=A(i,sim.hold);if(h){const d=dist(a,h);if(d<7){t=[t[0]+(a.x-h.x)/(d||1)*6,t[1]+(a.y-h.y)/(d||1)*6]}}}}
+            else if(n===0){const gx=xy(i,0,34),d=hyp(gx[0]-tb.x,gx[1]-tb.y)||1,off=soft?7:sim.hold===0?9:sim.fl?3:1.9;t=[tb.x+(gx[0]-tb.x)/d*off,tb.y+(gx[1]-tb.y)/d*off];fast=soft?.5:.95}
+            else if(n===1&&pr[ds][1][0]<22){const gx=xy(i,0,34),d=hyp(gx[0]-tb.x,gx[1]-tb.y)||1,off=hard?3:6;t=[lerp(t[0],tb.x+(gx[0]-tb.x)/d*off,.7),lerp(t[1],tb.y+(gx[1]-tb.y)/d*off,.7)];fast=hard?.9:.6}}
+          else if(i===sim.side&&k&&sim.hold!=null&&sim.hold!==k){const h=A(i,sim.hold);if(h){const d=dist(a,h);if(d<7){t=[t[0]+(a.x-h.x)/(d||1)*6,t[1]+(a.y-h.y)/(d||1)*6]}else if(d>15&&d<27&&near2.includes(k)){t=[lerp(t[0],h.x+(a.x-h.x)/d*13,.45),lerp(t[1],h.y+(a.y-h.y)/d*13,.45)];fast=.7}}}}
       }
       a.tx=t[0];a.ty=t[1];a.fast=fast});
     // hareket
@@ -102,11 +108,10 @@ function makeView(H){
       const v=hyp(a.vx,a.vy),want=v>1.4?Math.atan2(a.vy,a.vx):Math.atan2(b.y-a.y,b.x-a.x);let df=((want-a.f+Math.PI*3)%(Math.PI*2))-Math.PI;a.f+=df*Math.min(1,dt*(v>1.4?8:4));a.ph+=v*dt*2.1;a.v=v}
     sim.gone=sim.gone.filter(a=>{if(a.stay>0){a.stay-=dt;a.v=0;return true}const d=hyp(FL/2-a.x,-4-a.y);if(d<1.5)return false;a.vx=(FL/2-a.x)/d*4.5;a.vy=(-4-a.y)/d*4.5;a.x+=a.vx*dt;a.y+=a.vy*dt;a.f=Math.atan2(a.vy,a.vx);a.v=4.5;a.ph+=4.5*dt*2.1;return true});
     if(!sim.fl&&sim.hold!=null){const h=A(sim.side,sim.hold);if(!h)sim.hold=null;else{sim.last=[sim.side,sim.hold];if(sim.mode!=='kick'&&!b.set){const o=h.gk&&sim.hand?.35:.85+Math.abs(Math.sin(h.ph))*.35;const ox=h.x+Math.cos(h.f)*o-b.x,oy=h.y+Math.sin(h.f)*o-b.y,od_=hyp(ox,oy)||.001,mv=Math.min(od_*Math.min(1,dt*16),dt*13);b.x+=ox/od_*mv;b.y+=oy/od_*mv}}}
-    else if(chase>=0){const c=A(sim.side,chase);if(c&&dist(c,b)<1.5){sim.hold=chase;sim.dwell=rnd(.2,.7)}}
+    else if(chase>=0){const c=A(sim.side,chase),r=rival>=0?A(1-sim.side,rival):null,dc=c?dist(c,b):9,dr=r?dist(r,b):9;if(dr<1.3&&dr<dc){sim.side=1-sim.side;grab(rival,rnd(.3,.7));tag(r,'Topu aldı')}else if(dc<1.3)grab(chase,rnd(.2,.7))}
     if(sim.free&&sim.mode==='play'&&!sim.fl&&sim.hold!=null){sim.dwell-=dt;const h=A(sim.side,sim.hold),op=nearest(1-sim.side,b),od=op>=0?dist(A(1-sim.side,op),b):9;
-      if(sim.want!=null&&sim.want!==sim.side){if(sim.dwell<.35||od<2.4)lose(op,od)}else sim.chg=null;
-      if(sim.want!=null&&sim.want!==sim.side){}
-      else if(sim.dwell<=0||(od<1.9&&sim.dwell<.45&&h&&!h.gk))pass()}
+      if(sim.want!=null&&sim.want!==sim.side){if(sim.dwell<.35||od<2.4)lose(sim.want)}
+      else if(sim.dwell<=0||(od<1.9&&sim.dwell<.45&&h&&!h.gk)){sim.chg=null;pass()}else sim.chg=null}
   }
   // Top süren oyuncu: boş alana, kaleye doğru
   function drib(a,i,k,g){
@@ -114,28 +119,44 @@ function makeView(H){
     for(let n=-3;n<=3;n++){const an=n*.42,tu=u+Math.cos(an)*7,tv=v+Math.sin(an)*7;if(tv<2.5||tv>65.5)continue;const [x,y]=xy(i,tu,tv);let fr=12;M().T[1-i].xi.forEach((id,q)=>{const e=sim.ag[id];if(e&&q)fr=Math.min(fr,hyp(e.x-x,e.y-y))});
       let sc=fr*1.1+(tu>88?-6:Math.cos(an)*4)+(tu>70?-(Math.abs(tv-34)-14)*.05:0);if(!best||sc>best[0])best=[sc,x,y]}
     return best?[best[1],best[2]]:[a.x,a.y]}
-  function kickTo(x1,y1,o={}){const b=sim.b;b.z=0;const d=hyp(x1-b.x,y1-b.y);b.set=0;sim.hand=0;sim.fl={x0:b.x,y0:b.y,x1,y1,t:0,T:Math.max(.16,d/(o.sp||(d>26?23:19))),h:o.h??(d>30?4.5:d>22?1.6:0),to:o.to||null,shot:o.shot,lock:o.lock,park:o.park,up:o.up||0,tid:o.to?M().T[o.to[0]].xi[o.to[1]]:null};sim.hold=null}
-  function passTo(i,k,o={}){const r=A(i,k);if(!r)return;const d=dist(r,sim.b),T=d/20;const lx=clamp(o.x??r.x+r.vx*T*.8,1,104),ly=clamp(o.y??r.y+r.vy*T*.8,1,67);kickTo(lx,ly,{...o,to:[i,k],lock:o.x!=null})}
+  function kickTo(x1,y1,o={}){const b=sim.b;b.z=0;const d=hyp(x1-b.x,y1-b.y);b.set=0;b.vx=b.vy=0;sim.hand=0;sim.ts=sim.t;sim.fl={cut:o.cut,near:o.near,x0:b.x,y0:b.y,x1,y1,t:0,T:Math.max(.16,d/(o.sp||(d>26?23:19))),h:o.h??(d>30?4.5:d>22?1.6:0),to:o.to||null,shot:o.shot,lock:o.lock,park:o.park,up:o.up||0,tid:o.to?M().T[o.to[0]].xi[o.to[1]]:null};sim.hold=null}
+  // Pas, alıcının koştuğu yere atılır ve düz gider
+  function passTo(i,k,o={}){const r=A(i,k);if(!r)return;const b=sim.b;let x=o.x??r.x,y=o.y??r.y;if(o.x==null){const v=hyp(r.vx,r.vy),m=Math.min(1,7/(v||1))*.85;for(let n=0;n<3;n++){const T=hyp(x-b.x,y-b.y)/(o.sp||19);x=clamp(r.x+r.vx*T*m,1.5,103.5);y=clamp(r.y+r.vy*T*m,1.5,66.5)}}
+    else for(let n=0;n<3;n++){const D=hyp(x-b.x,y-b.y),T=D/(o.sp||(D>26?23:19)),L=hyp(x-r.x,y-r.y),q=Math.max(0,r.vm*T*.8-.6);if(L>q){x=r.x+(x-r.x)/L*q;y=r.y+(y-r.y)/L*q}}
+    kickTo(clamp(x,1,104),clamp(y,1,67),{...o,to:[i,k]})}
+  const grab=(k,dw)=>{sim.hold=k;sim.dwell=dw;sim.ts=sim.t;sim.b.vx=sim.b.vy=0;sim.chg=null},tag=(a,t)=>{if(a)vis.tag={a,t,n:1100}};
   function pass(){
     const i=sim.side,k=sim.hold,h=A(i,k),s=M().T[i],u=U(i,h.x),dirc=tk(s,'pass'),c=[];
     s.xi.forEach((id,q)=>{const a=sim.ag[id];if(!a||q===k||(q===0&&(u>38||Math.random()<.5)))return;const d=dist(a,h);if(d<5||d>46)return;const du=U(i,a.x)-u;
       let open=9,lane=6;M().T[1-i].xi.forEach((e,n)=>{const z=sim.ag[e];if(!z||!n)return;open=Math.min(open,dist(z,a));const t=clamp(((z.x-h.x)*(a.x-h.x)+(z.y-h.y)*(a.y-h.y))/(d*d),.1,.95);lane=Math.min(lane,hyp(h.x+(a.x-h.x)*t-z.x,h.y+(a.y-h.y)*t-z.y))});
-      let w=Math.exp(-Math.abs(d-(dirc>0?24:dirc<0?11:16))/(dirc>0?15:10))*(.25+open*.16)*(.12+lane*.2)*Math.exp(clamp(du,-20,22)*(u>76?-.02:.032+dirc*.01));if(U(i,a.x)>90)w*=.35;c.push([w,q,d,open])});
+      let hi=lane<1.6&&d>19,w=Math.exp(-Math.abs(d-(dirc>0?24:dirc<0?11:16))/(dirc>0?15:10))*(.25+open*.16)*(hi?.3:lane<1.3?.03:.12+lane*.2)*(open<1.8?.35:1)*Math.exp(clamp(du,-20,22)*(u>76?-.02:.032+dirc*.01));if(U(i,a.x)>90)w*=.35;c.push([w,q,d,hi])});
     if(!c.length){sim.dwell=.4;return}
-    const q=pickW(c,x=>x[0]*x[0]);passTo(i,q[1],{h:q[2]>30?4:q[2]>22&&Math.random()<.5?2:0});
+    const q=pickW(c,x=>x[0]*x[0]);passTo(i,q[1],{h:q[3]?Math.max(2.8,q[2]*.13):q[2]>30?4:q[2]>22&&Math.random()<.4?2:0});
   }
-  // Top kaybı: ikili mücadele, pas arası ya da taç
-  function lose(op,od){
-    const i=sim.side,j=1-i,b=sim.b;if(op<0)return;
-    if(od<4){if(od>1.7){sim.chg=op;const h=A(i,sim.hold);if(h&&h.slow<=0)h.slow=.25;return}take(j,op);return}
-    if(Math.min(b.y,FW-b.y)<11&&Math.random()<.5){const y=b.y<34?-.6:FW+.6,x=clamp(b.x+rnd(-4,7)*(dir(i)?-1:1),4,101);kickTo(x,y,{sp:15,h:.6});sim.free=false;
-      vis.q.unshift({till:()=>!sim.fl,max:700},{on:()=>{sim.side=j;sim.b.out=1;const k=nearest(j,sim.b);sim.thr=k;sim.pin[j*20+k]=[x,y,1]},till:()=>{const a=A(j,sim.thr);return!a||hyp(a.x-x,a.y-y)<1},max:1300},{on:()=>{sim.b.out=0;sim.pin={};sim.hold=sim.thr;sim.dwell=.35;const a=A(j,sim.thr);if(a){a.x=x;a.y=y;a.vx=a.vy=0}sim.free=true},max:60});return}
-    // rakibe en yakın pas yolu
-    let best=null;M().T[j].xi.forEach((id,q)=>{const e=sim.ag[id];if(!e||!q)return;const d=dist(e,b),w=Math.exp(-Math.abs(d-13)/8);if(!best||w>best[0])best=[w,q]});
-    if(best)passTo(j,best[1]);
+  /* Top kaybı: top her zaman görünen bir sebeple el değiştirir. Ya rakip ayağından alır,
+     ya bir arkadaşa atılan pasın önüne geçer, ya da top taca çıkar. j: topu kazanacak takım */
+  function lose(j){
+    const i=1-j,b=sim.b;if(sim.side!==i||sim.fl||sim.hold==null)return;const h=A(i,sim.hold),op=nearest(j,b);if(!h||op<0)return;
+    const od=dist(A(j,op),b),el=sim.t-(sim.ts??0);
+    if(od<1.7||(el>3.4&&od<3))return take(j,op);
+    if(od<4.8){sim.chg=op;if(h.slow<=0)h.slow=.25;return}
+    if(el<.25)return;
+    if(sim.free&&!h.gk&&Math.min(b.y,FW-b.y)<9&&Math.random()<.3)return throwLost(j);
+    if(steal(i,j,h))return;
+    sim.chg=op;if(h.slow<=0&&!h.gk)h.slow=.25;if(h.gk&&el>1){const q=nearest(i,{x:xy(i,45,34)[0],y:34},0);if(q>0)passTo(i,q,{h:5,sp:23})}
   }
-  // İkili mücadele: topa ulaşan savunmacı kapar
-  function take(j,op){const h=A(1-j,sim.hold);if(h)h.slow=.8;sim.side=j;sim.hold=op;sim.chg=null;sim.dwell=rnd(.5,1)}
+  // Pas arası: gerçek bir arkadaşa atılan pasın yoluna yetişebilen rakip topu keser
+  function steal(i,j,h){
+    const b=sim.b,hu=U(i,h.x),sp=17;let best=null;
+    M().T[i].xi.forEach((id,q)=>{const a=sim.ag[id];if(!a||!q||q===sim.hold)return;const d=dist(a,b);if(d<9||d>36)return;const ux=(a.x-b.x)/d,uy=(a.y-b.y)/d,du=U(i,a.x)-hu;
+      M().T[j].xi.forEach((e_,n)=>{const e=sim.ag[e_];if(!e||!n)return;const m=clamp((e.x-b.x)*ux+(e.y-b.y)*uy+1,d*.4,d-1.2);if(m<5)return;const x=b.x+ux*m,y=b.y+uy*m,L=hyp(e.x-x,e.y-y),T=m/sp;
+        if(L>e.vm*T*.6+.6||x<2||x>103||y<2||y>66)return;const w=(1+clamp(du,-8,14)*.04)*Math.exp(-Math.abs(d-17)/13)*(.4+m/d)*(L>1?1:.55);if(!best||w>best[0])best=[w,q,n,x,y]})});
+    if(!best)return false;kickTo(best[3],best[4],{sp,h:0,to:[j,best[2]],cut:1,near:[i,best[1]]});return true}
+  // Taç: top çizgiden çıkar, rakip kullanır
+  function throwLost(j){const b=sim.b,i=1-j,y=b.y<34?-.6:FW+.6,x=clamp(b.x+rnd(1,6)*(dir(i)?-1:1),4,101);tag(A(i,sim.hold),'Taça çıktı');kickTo(x,y,{sp:14,h:.4});sim.free=false;
+    vis.q.unshift({till:()=>!sim.fl,max:900},{on:()=>{sim.side=j;sim.b.out=1;const k=nearest(j,sim.b);sim.thr=k;sim.pin[j*20+k]=[x,y,1]},till:()=>{const a=A(j,sim.thr);return!a||hyp(a.x-x,a.y-y)<1},max:2200},{on:()=>{sim.b.out=0;sim.pin={};grab(sim.thr,.35);const a=A(j,sim.thr);if(a&&hyp(a.x-x,a.y-y)<3){a.x=x;a.y=y;a.vx=a.vy=0}sim.free=true},max:60})}
+  // İkili mücadele: topa ulaşan savunmacı kapar, kaptıran bir an sendeler
+  function take(j,op){const h=A(1-j,sim.hold);if(h)h.slow=.8;sim.side=j;grab(op,rnd(.5,1));tag(A(j,op),'Topu kaptı')}
   /* ---- Sahneler ---- */
   const idx=(i,id)=>M().T[i].xi.indexOf(id);
   const Q=(...a)=>vis.q.push(...a);
@@ -144,12 +165,12 @@ function makeView(H){
   const cut=fn=>({fade:fn});
   // Kesmede herkesi topa göre doğru yerine koy
   function settle(skip=[]){const G=[shape(0),shape(1)];each((a,i,k)=>{if(skip.includes(i*20+k))return;a.run=null;const pin=sim.pin[i*20+k],q=pin?[pin[0]+rnd(-1.2,1.2),pin[1]+rnd(-1.2,1.2)]:xy(i,...goal(a,i,k,G));a.x=clamp(q[0],0,FL);a.y=clamp(q[1],0,FW);a.vx=a.vy=0;a.fall=a.dive=0;a.f=Math.atan2(sim.b.y-a.y,sim.b.x-a.x)})}
-  const clear=()=>{sim.pin={};sim.mode='play';sim.boost=1;sim.free=false;sim.want=null;sim.chg=null;sim.hand=0;vis.slow=1};
+  const clear=()=>{sim.b.vx=sim.b.vy=0;sim.pin={};sim.mode='play';sim.boost=1;sim.free=false;sim.want=null;sim.chg=null;sim.hand=0;vis.slow=1};
   const cine=(i,kind)=>{sim.cine={i,kind,c:null,at:null}},top=()=>{sim.cine=null;vis.slow=1};
-  const resume=(i,k)=>({on:()=>{clear();top();sim.free=true;sim.b.set=0;sim.b.out=0;if(i!=null){sim.side=i;sim.hold=k??null;sim.fl=null;sim.dwell=k===0?1.1:.5}},max:30});
+  const resume=(i,k)=>({on:()=>{const fl=sim.fl;clear();top();sim.free=true;sim.ts=sim.t;sim.b.set=0;sim.b.out=0;if(i!=null&&!(k==null&&fl?.to&&fl.to[0]===i)){sim.side=i;sim.hold=k??null;sim.fl=null;sim.dwell=k===0?1.1:.5}},max:30});
   // i takımı topu gerçekten kapana kadar oyna
-  const own=i=>({on:()=>{sim.free=false;sim.mode='play';sim.want=null;if(sim.fl&&sim.fl.to)return;if(sim.side!==i){if(sim.hold==null&&!sim.fl)sim.side=i;else sim.chg=nearest(i,sim.b)}},
-    till:()=>{if(sim.side!==i&&!sim.fl){const op=nearest(i,sim.b);if(sim.hold==null)sim.side=i;else if(op>=0){sim.chg=op;if(dist(A(i,op),sim.b)<1.8)take(i,op)}}return sim.side===i&&!sim.fl&&sim.hold!=null},max:2600});
+  const own=i=>{let was;return{on:()=>{was=sim.side;sim.free=false;sim.mode='play';sim.want=null;sim.ts=sim.t-.2},
+    till:()=>{if(sim.side!==i&&!sim.fl){if(sim.hold==null)sim.side=i;else lose(i)}return sim.side===i&&!sim.fl&&sim.hold!=null&&(was===i||sim.t-sim.ts>.35)},max:5200}};
   const line=(i,flip)=>{sim.kick=i;clear();sim.free=false;if(flip!=null)sim.flip=flip;sim.mode='kick';sim.hold=null;sim.side=i;Object.assign(sim.b,{x:FL/2,y:FW/2,z:0,set:1,out:0});sim.fl=null;each((a,s,k)=>{const p=spot(s,k);a.x=p[0];a.y=p[1];a.vx=a.vy=0;a.fall=a.dive=0;a.run=null;a.f=Math.atan2(FW/2-a.y,FL/2-a.x)})};
   const kickoff=(i,flip)=>[cut(()=>{top();line(i,flip)}),{max:450},{on:()=>{sim.mode='play';sim.side=i;sim.b.set=0;sim.hold=nearest(i,sim.b);sim.dwell=.25;sim.free=true;sim.want=i},max:200}];
   const goalKick=j=>[cut(()=>{top();clear();sim.side=j;ball(j,5.5,34+rnd(-6,6));sim.hold=null;settle();const b=sim.b;put(j,0,bu(j)-1.2,bv(j),40,34)}),{max:350},resume(j,0)];
@@ -185,10 +206,11 @@ function makeView(H){
       else Q({on:()=>{const k=kA(),b=bu(i);sim.free=false;if(b<su-42&&sim.hold!==k){let m=-1,bd=1e9;M().T[i].xi.forEach((id,q)=>{const a=sim.ag[id];if(!a||!q||q===kS()||q===k||q===sim.hold)return;const d=Math.abs(U(i,a.x)-(b+su)/2);if(d<bd){bd=d;m=q}});if(m>=0)passTo(i,m)}
         if(k>=0)pinK(i,k,au,av);pinK(i,kS(),su-wait,sv+sd*3)},till:()=>!sim.fl,max:1200},
         ...(o.as!=null?[{on:()=>{const k=kA();if(k>=0&&sim.hold!==k){const a=A(i,k),p=xy(i,au,av);passTo(i,k,{x:lerp(a.x,p[0],.65),y:lerp(a.y,p[1],.65)})}},till:()=>!sim.fl&&(kA()<0||sim.hold===kA()),max:2200}]:[]));
-      if(o.as!=null)Q({on:()=>pinK(i,kS(),su,sv),till:()=>near(S0(),su,sv,kind==='one'?13:7),max:1100},
-        {on:()=>{const p=xy(i,su,sv);kickTo(p[0],p[1],{to:[i,kS()],lock:1,h:kind==='head'?3.6:kind==='one'&&Math.random()<.5?2.2:.1,sp:kind==='head'?19:21})},till:()=>!sim.fl,max:2200},
-        {on:()=>{if(sim.hold!==kS()){sim.hold=null;pinK(i,kS(),bu(i),bv(i),1.2)}},till:()=>dist(S0(),sim.b)<1.8,max:1500});
-      else Q({on:()=>{if(sim.hold!==kS())passTo(i,kS())},till:()=>!sim.fl,max:1900},{on:()=>{sim.side=i;pinK(i,kS(),su,sv)},till:()=>near(S0(),su,sv,2.5),max:1500});
+      if(o.as!=null)Q({on:()=>pinK(i,kS(),su,sv),till:()=>near(S0(),su,sv,kind==='one'?9:kind==='head'?4.5:5.5),max:1500},
+        {on:()=>{const p=xy(i,su,sv);passTo(i,kS(),{x:p[0],y:p[1],h:kind==='head'?3.6:kind==='one'&&Math.random()<.5?2.2:.1,sp:kind==='head'?19:21})},till:()=>!sim.fl,max:2200},
+        {on:()=>{if(sim.hold!==kS()){sim.hold=null;pinK(i,kS(),bu(i),bv(i),1.2)}},till:()=>dist(S0(),sim.b)<1.8,max:1500},
+        ...(kind==='head'?[]:[{on:()=>{sim.side=i;if(dist(S0(),sim.b)<1.9)grab(kS(),.5);pinK(i,kS(),su,sv,.95)},till:()=>near(S0(),su,sv,2.2),max:750}]));
+      else Q({on:()=>{if(sim.hold!==kS()&&sim.side===i)passTo(i,kS())},till:()=>!sim.fl,max:1900},{on:()=>{sim.side=i;pinK(i,kS(),su,sv)},till:()=>near(S0(),su,sv,2.5),max:1500});
     }
     // vuruş
     const gy=34+rnd(-3,3);
@@ -201,7 +223,7 @@ function makeView(H){
     Q({say:o,d:D,goal:g==='goal'?1:g==='var'?2:0,on:()=>{vis.slow=1;const b=sim.b;
       if(g==='goal'||o.inn){b.out=1;joy(i,kS())}
       else if(g==='save'){sim.side=j;sim.hold=0;sim.hand=1}
-      else if(g==='post'||g==='block'){const p=xy(i,rnd(84,92),34+rnd(-16,16));kickTo(p[0],p[1],{sp:16,h:1});sim.side=j}
+      else if(g==='post'||g==='block'){let p=xy(i,rnd(84,92),34+rnd(-16,16));const k=nearest(j,{x:p[0],y:p[1]}),z=A(j,k);if(z)p=[clamp(z.x+rnd(-1.5,1.5),2,103),clamp(z.y+rnd(-1.5,1.5),2,66)];kickTo(p[0],p[1],{sp:16,h:1,to:k>=0?[j,k]:null});sim.side=j}
       else{b.out=1;sim.side=j;sim.hold=null}}});
     if(vis.rep)return;
     if(g==='goal')Q(...kickoff(j));
@@ -280,8 +302,8 @@ function makeView(H){
     if(vis.rep&&!c&&!vis.q.length){vis.over=true;return}
     if(!c&&!vis.q.length){
       if(M().pw){if(vis.pw!==M().n){vis.pw=M().n;penSetup()}else{const ev=H.pen();if(ev)plan(ev)}}
-      else{vis.mt+=dt;if(vis.mt>=MINUTE){vis.mt=0;if(H.gate())return;if(!vis.q.length){const ev=H.minute();sim.want=M().poss!==sim.side?(Math.random()<.55?M().poss:null):null;plan(ev)}}}}
-    if(!vis.cur&&vis.q.length){c=vis.cur=vis.q.shift();c.t=c.t0||0;vis.flash=c.goal||0;if(c.on)c.on();if(c.say)H.show(c.say)}
+      else{vis.mt+=dt;if(vis.mt>=MINUTE){vis.mt=0;if(H.gate())return;if(!vis.q.length){const ev=H.minute();sim.want=M().poss!==sim.side?(sim.want===M().poss||Math.random()<.42?M().poss:null):null;plan(ev)}}}}
+    if(!vis.cur&&vis.q.length){c=vis.cur=vis.q.shift();c.t=c.t0||0;vis.flash=c.goal||0;if(c.on)c.on();vis.fs=c.say?.s;if(c.say)H.show(c.say)}
     c=vis.cur;
     if(c&&c.fade){const L=300;c.t+=dt;if(!c.done&&c.t>=L/2){c.done=1;sync();c.fade();sim.jump=1}vis.dark=c.t>=L?0:1-Math.abs(c.t/L*2-1);if(c.t>=L)vis.cur=null;if(!c.done)return;dt=Math.min(dt,40)}
     let left=dt/1000*TS;while(left>0){const s=Math.min(.035,left);tick(s);left-=s}
@@ -371,23 +393,26 @@ function makeView(H){
     limb([[ln,1.5],[ln*1.2,1.6]],skin,.11);g.fillStyle=skin;g.beginPath();g.arc(X(ln*1.3),Y(1.7),.125*s,0,7);g.fill();g.fillStyle='#2b1d12';g.beginPath();if(aw>.3)g.arc(X(ln*1.3),Y(1.715),.128*s,Math.PI*.9,Math.PI*2.1);else g.arc(X(ln*1.3-sd*.03),Y(1.73),.125*s,Math.PI+(sd<0?.5:0),Math.PI*2-(sd>0?.5:0));g.fill();if(aw>.3){g.fillRect(X(ln*1.3-.115),Y(1.73),.23*s,.08*s)}
     g.restore()}
   const FLASH=[0,['#d91e18e6','#fff','GOOOL!'],['#15130ae6','#ffd21c','VAR'],['#15130ae6','#fff','İPTAL'],['#15130ae6','#ffd21c','PENALTI'],['#d91e18e6','#fff','KIRMIZI KART'],['#15130ae6','#ff8a7e','SAKATLIK']];
-  const over=(g,w,h)=>{if(vis.flash){const [bk,fg,t]=FLASH[vis.flash];g.textAlign='center';g.textBaseline='middle';g.fillStyle=bk;g.fillRect(0,0,w,h*.2);g.fillStyle=fg;g.font=`800 ${h*.17}px "Barlow Condensed",sans-serif`;g.fillText(t,w/2,h*.108)}if(vis.rep){g.font='800 17px "Barlow Condensed",sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillStyle='#d91e18';g.fillRect(w-82,h-36,74,24);g.fillStyle='#fff';g.fillText('TEKRAR',w-73,h-23)}if(vis.dark>0){g.fillStyle=`rgba(13,11,4,${Math.min(1,vis.dark*1.25)})`;g.fillRect(0,0,w,h)}};
+  const over=(g,w,h)=>{if(vis.flash){let [bk,fg,t]=FLASH[vis.flash];if([1,4,5,6].includes(vis.flash)&&vis.fs>=0)[bk,fg]=H.kit(vis.fs);g.textAlign='center';g.textBaseline='middle';g.fillStyle=bk;g.fillRect(0,0,w,h*.2);g.fillStyle=fg;g.font=`800 ${h*.17}px "Barlow Condensed",sans-serif`;g.fillText(t,w/2,h*.108)}if(vis.rep){g.font='800 17px "Barlow Condensed",sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillStyle='#d91e18';g.fillRect(w-82,h-36,74,24);g.fillStyle='#fff';g.fillText('TEKRAR',w-73,h-23)}if(vis.dark>0){g.fillStyle=`rgba(13,11,4,${Math.min(1,vis.dark*1.25)})`;g.fillRect(0,0,w,h)}};
   vis.paint=(cv,dt)=>{
     const w=cv.clientWidth,r=Math.min(2,devicePixelRatio||1);if(!w)return;const h=cv.clientHeight||w*.75;if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-    bg??=field();const g=cv.getContext('2d'),b=sim.b,c=sim.cam;g.setTransform(r,0,0,r,0,0);if(sim.cine){paintCine(g,w,h,dt*vis.slow);over(g,w,h);sim.jump=1;return}
-    if(sim.jump){sim.jump=0;c.x=b.x;c.y=b.y;dt=2000}
+    bg??=field();const g=cv.getContext('2d'),b=sim.b,c=sim.cam;g.setTransform(r,0,0,r,0,0);if(sim.cine){paintCine(g,w,h,dt*vis.slow);over(g,w,h);sim.jump=1;if(vis.tr)vis.tr.length=0;vis.tag=null;return}
+    if(sim.jump){sim.jump=0;if(vis.tr)vis.tr.length=0;c.x=b.x;c.y=b.y;dt=2000}
     const vw_=vis.full?FL+9:w<520?46:62,e=1-Math.exp(-dt/(420)),vh=()=>c.w*h/w;c.w=lerp(c.w,vw_,Math.min(1,e*1.4));
     const tx=vis.full?FL/2:clamp(b.x+(sim.side!=null?(dir(sim.side)?-4:4):0),c.w/2-7,FL+7-c.w/2),ty=vis.full?FW/2:clamp(b.y,vh()/2-6.5,FW+6.5-vh()/2);c.x=lerp(c.x,tx,e);c.y=lerp(c.y,ty,e);
     const s=w/c.w,X=x=>(x-c.x)*s+w/2,Y=y=>(y-c.y)*s+h/2;
     g.fillStyle='#3a3620';g.fillRect(0,0,w,h);g.drawImage(bg,X(-PAD),Y(-PAD),(FL+PAD*2)*s,(FW+PAD*2)*s);
     const R=Math.max(5.6,s*1.2),L=[];each((a,i,k)=>L.push([a,i,k]));sim.gone.forEach(a=>L.push([a,a.i,a.k]));L.sort((p,q)=>p[0].y-q[0].y);
     const hold=sim.hold!=null&&!sim.fl?A(sim.side,sim.hold):null,rc=sim.fl?.to?A(...sim.fl.to):null;
-    if(hold){g.strokeStyle='#ffd21c';g.lineWidth=2;g.beginPath();g.arc(X(hold.x),Y(hold.y),R*1.75,0,7);g.stroke()}
+    if(hold||rc){const a=hold||rc,k=H.kit(a.i);g.globalAlpha=hold?1:.55;g.strokeStyle='#ffffffe0';g.lineWidth=5;g.beginPath();g.arc(X(a.x),Y(a.y),R*1.75,0,7);g.stroke();g.strokeStyle=k[0]==='#ffffff'?'#111':k[0];g.lineWidth=2.6;g.stroke();g.globalAlpha=1}
+    // topun izi
+    const tr=vis.tr??=[];tr.push([b.x,b.y,b.z,performance.now()]);while(tr.length&&performance.now()-tr[0][3]>420)tr.shift();if(sim.fl&&tr.length>2){g.lineCap='round';for(let n=1;n<tr.length;n++){const p=tr[n-1],q=tr[n];if(hyp(p[0]-q[0],p[1]-q[1])>6)continue;g.strokeStyle=`rgba(255,255,255,${n/tr.length*.6})`;g.lineWidth=1+n/tr.length*2.6;g.beginPath();g.moveTo(X(p[0]),Y(p[1])-p[2]*s*.55);g.lineTo(X(q[0]),Y(q[1])-q[2]*s*.55);g.stroke()}}
     for(const [a,i,k] of L)man(g,a,X(a.x),Y(a.y),R,a.gk?H.gk(i):H.kit(i));
     const bx=X(b.x),by=Y(b.y),br=Math.max(2.8,s*.36)*(1+b.z*.1);g.fillStyle='#0005';g.beginPath();g.ellipse(bx+1+b.z*s*.25,by+2+b.z*s*.2,br,br*.7,0,0,7);g.fill();
     g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=1;g.beginPath();g.arc(bx,by-b.z*s*.55,br,0,7);g.fill();g.stroke();g.fillStyle='#111';g.beginPath();g.arc(bx+Math.cos(b.x*2)*br*.4,by-b.z*s*.55+Math.sin(b.x*2)*br*.4,br*.32,0,7);g.fill();
     g.textAlign='center';g.textBaseline='middle';g.font='700 14px "Barlow Condensed",sans-serif';g.lineJoin='round';
     for(const a of [hold,rc])if(a){const n=P[a.id].s,x=clamp(X(a.x),36,w-36),y=Y(a.y)+R*2.3>h-8?Y(a.y)-R*2.2:Y(a.y)+R*2.3;g.lineWidth=3.5;g.strokeStyle='#0a2b15';g.strokeText(n,x,y);g.fillStyle='#fff';g.fillText(n,x,y)}
+    if(vis.tag){const q=vis.tag;q.n-=dt;if(q.n<=0||!sim.ag[q.a.id])vis.tag=null;else{const k=H.kit(q.a.i);g.globalAlpha=Math.min(1,q.n/250);g.font='700 13px "Barlow Condensed",sans-serif';const tw=g.measureText(q.t).width+12,x=clamp(X(q.a.x),tw/2+4,w-tw/2-4),y=Math.max(14,Y(q.a.y)-R*2.6-(1100-q.n)*.006);g.fillStyle=k[0];g.strokeStyle='#111';g.lineWidth=1.2;g.beginPath();g.roundRect?g.roundRect(x-tw/2,y-9,tw,18,5):g.rect(x-tw/2,y-9,tw,18);g.fill();g.stroke();g.fillStyle=k[1];g.fillText(q.t,x,y+.5);g.globalAlpha=1}}
     if(!vis.full){const rw=Math.min(112,w*.29),rh=rw*FW/FL,rx=w-rw-8,ry=h-rh-8;g.fillStyle='#0b2413c8';g.fillRect(rx-3,ry-3,rw+6,rh+6);g.strokeStyle='#ffffff70';g.lineWidth=1;g.strokeRect(rx,ry,rw,rh);g.beginPath();g.moveTo(rx+rw/2,ry);g.lineTo(rx+rw/2,ry+rh);g.stroke();
       each((a,i)=>{const k=H.kit(i);g.fillStyle=k[0];g.strokeStyle=k[1]==='#fff'?'#fff':'#111';g.lineWidth=.7;g.beginPath();g.arc(rx+clamp(a.x,0,FL)/FL*rw,ry+clamp(a.y,0,FW)/FW*rh,2.4,0,7);g.fill();g.stroke()});g.fillStyle='#fff';g.beginPath();g.arc(rx+clamp(b.x,0,FL)/FL*rw,ry+clamp(b.y,0,FW)/FW*rh,1.9,0,7);g.fill()}
     over(g,w,h);

@@ -66,6 +66,7 @@ th:first-child,td:first-child{text-align:start}
 .score .n{font:700 20px/1.1 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
 canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background:#23894a}
 .say{min-height:62px;font-size:18px;line-height:1.3;font-weight:600;display:grid;align-items:center;padding:8px 14px;border-radius:10px;background:var(--p)}
+.say.team{box-shadow:inset 0 0 0 2px #15130a}.why{color:var(--red);font-weight:600}
 .say.goal{background:#d91e18;color:#fff}
 .st{display:grid;grid-template-columns:46px 1fr 46px;gap:4px 8px;align-items:center;font-weight:700}
 .st span{text-align:center;font-weight:500;font-size:14px}.st>b:nth-child(4n+3){text-align:end}

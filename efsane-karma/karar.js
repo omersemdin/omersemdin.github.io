@@ -16,9 +16,16 @@ function reserve(t,p,free){const n={K:0,D:0,O:0,F:0};F[t.form].forEach(s=>n[LINE
   b=Math.max(0,b-k);all.sort((a,c)=>a-c);const pad=Math.min(16,Math.max(0,all.length-b));for(let i=0;i<b;i++)s+=all[i+pad]??1;return s}
 const freeNow=()=>{const u=new Set(S0().T.flatMap(squad));return P.filter(p=>!u.has(p.id))};let S0=()=>({T:[]});
 // Bütçe hiç aşılmaz. Payla uyan kimse kalmazsa o mevkinin en ucuzu alınır
-const canBuy=(t,p,free=freeNow())=>t.au==null||price(p)<=t.au-reserve(t,p,free)||(price(p)<=t.au&&!free.some(q=>q.g===p.g&&price(q)<price(p)));
+// Aynı kulüpten en fazla 5 oyuncu. Yalnızca oyuncunun son kulübüne bakılır
+const CLUBMAX=5,clubOf=p=>p.cl[p.cl.length-1],clubN=(t,p,no)=>[...t.xi,...t.bench].filter(id=>id!=null&&id!==no&&id!==p.id&&clubOf(P[id])===clubOf(p)).length,full=(t,p,no)=>t.au!=null&&clubN(t,p,no)>=CLUBMAX;
+const canBuy=(t,p,free=freeNow())=>t.au==null||(!full(t,p)&&(price(p)<=t.au-reserve(t,p,free)||(price(p)<=t.au&&!free.some(q=>q.g===p.g&&!full(t,q)&&price(q)<price(p)))));
+// Oyuncu neden alınamıyor? Alınabiliyorsa boş döner
+const fullTx=p=>`Takımında zaten ${CLUBMAX} ${clubOf(p)} oyuncusu var, aynı takımdan daha fazla alamazsın.`;
+function whyNot(t,p,free=freeNow()){if(canBuy(t,p,free))return'';if(full(t,p))return fullTx(p);const c=price(p);if(c>t.au)return`Fiyatı ${c} altın, sende ${t.au} altın var.`;
+  const r=reserve(t,p,free);return`Fiyatı ${c} altın. Bunu alırsan kalan ${slotsLeft(t)-1} yerini dolduracak altının kalmaz. Şu an bu mevkide en fazla ${Math.max(1,Math.floor(t.au-r))} altınlık oyuncu alabilirsin.`}
 // Takasta iki takım da bütçesinin içinde kalmalı
-const poor=(t,out,inn)=>t.au!=null&&price(P[inn])>t.au+price(P[out]);
+const noSwap=(t,out,inn)=>t.au==null?'':full(t,P[inn],out)?fullTx(P[inn]):price(P[inn])>t.au+price(P[out])?`Fiyatı ${price(P[inn])} altın, ${P[out].s} gidince ${t.au+price(P[out])} altının olur.`:'';
+const poor=(t,out,inn)=>!!noSwap(t,out,inn);
 const pay=(t,out,inn)=>{if(t.au!=null)t.au+=price(P[out])-price(P[inn])};
 // Fantezide haftada en fazla 3 oyuncu değişir, serbest değişim ve takas birlikte sayılır
 const SWAPS=3,swLeft=(S,i)=>S.opt?.fan?SWAPS-(S.win?.ch?.[i]||0):99,swUse=(S,i)=>{if(S.opt?.fan&&S.win)(S.win.ch??={})[i]=(S.win.ch[i]||0)+1};
@@ -27,7 +34,7 @@ function budgetPick(t,taken){const free=P.filter(p=>!taken.has(p.id)); // bilgis
   const xl=t.xi.filter(x=>x==null).length,n=slotsLeft(t),cap=xl?(t.au-2*(n-xl))/xl*1.9:t.au/n*1.5,tk=new Set(taken);for(const p of P)if(!tk.has(p.id)&&price(p)>Math.max(2,cap))tk.add(p.id);
   const g=xl?F[t.form].filter((_,i)=>t.xi[i]==null).map(s=>LINE[s[0]]):null,ok=P.filter(p=>!tk.has(p.id)&&(!g||g.includes(p.g))&&canBuy(t,p,free));
   if(ok.length&&(xl||ok.some(p=>p.g!=='K')))try{const id=autoPick(t,tk);if(P[id]&&canBuy(t,P[id],free))return id}catch(e){}
-  const fr=P.filter(p=>!taken.has(p.id)&&(!g||g.includes(p.g))).sort((a,b)=>price(a)-price(b));return fr[0].id}
+  const fr=P.filter(p=>!taken.has(p.id)&&(!g||g.includes(p.g))&&!full(t,p)).sort((a,b)=>price(a)-price(b));return fr[0].id}
 /* ---- Gündem: odadaki son olaylar ---- */
 const news=(S,k,t)=>{(S.fd??=[]).unshift([k,t,S.res.length]);S.fd.length=Math.min(S.fd.length,14)};
 /* ---- Oylama ---- */

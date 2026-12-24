@@ -274,5 +274,5 @@ Object.assign(FLAG,{'Çad':'V#002664,#fecb00,#c60c30','Litvanya':'H#fdb913,#006a
 const old={'Ömer Çatkıç':86,'Fevzi Tuncay':84,'Gökçek Vederson':87,'Ali Tandoğan':84,'Rigobert Song':86,'Emmanuel Eboué':90,'Sabri Sarıoğlu':94,'Serkan Balcı':85,'Capone':89,'Aurélien Chedjou':84,'Milan Rapaić':88,'Hasan Şaş':91,'Lincoln':87,'Elano':86,'Stephen Appiah':88,'Didier Zokora':90,'Pablo Batalla':92,'Pascal Nouma':95,'Ibrahim Yattara':94,'Deivid de Souza':90,'Emmanuel Emenike':93,'Mateja Kežman':85,'Daniel Güiza':91,'Bobô':91,'Pierre Webó':90,'Moussa Sow':89,'Umut Bulut':91,'Ümit Karan':89,'Márcio Nobre':89,'Johan Elmander':86,'Mathieu Valbuena':84};
 const n0=mk(KULT,0),nn=new Set(n0.map(p=>p.n)),ex=CATS.t.P.filter(p=>old[p.n]&&!nn.has(p.n)).map(p=>{const d=old[p.n]-p.o;return{...p,o:old[p.n],at:p.at.map(x=>Math.max(22,Math.min(98,x+d)))}});
 const all=[...n0,...ex],need={K:30,D:75,O:75,F:75},r=[];for(const g of 'KDOF')r.push(...all.filter(p=>p.g===g).sort((a,b)=>b.o-a.o).slice(0,need[g]));
-CATS.kult={n:'Süper Lig, kült oyuncular',d:'Hurşut, Aminu Umar, Yattara... Puan efsaneliğe göre, 20 hoca',P:r.map((p,id)=>({...p,id})),C:CATS.t.C};
+CATS.kult={n:'Süper Lig, kült oyuncular',d:'Hurşut, Aminu Umar, Yattara... Puan efsaneliğe göre, 40 hoca',P:r.map((p,id)=>({...p,id})),C:CATS.t.C};
 }
