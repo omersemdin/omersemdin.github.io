@@ -16,7 +16,9 @@ const wrap=p=>{const r=doc(fs,p);return{
   delete:()=>deleteDoc(r),
   onSnapshot:(n,e)=>onSnapshot(r,s=>n(snap(s)),e),
   // fn son hali alır, yeni hali döndürür (değişiklik yoksa null). Aynı anda yazanlar sırayla işlenir
-  mutate:fn=>runTransaction(fs,async t=>{const s=await t.get(r),d=un(s);const x=fn(d);if(x)t.set(r,pack(x));return x})}};
+  // Çakışan yazma, sürüm kuralı yüzünden "permission-denied" olarak döner; SDK bunu yinelemez, biz yineleriz
+  mutate:async fn=>{for(let i=0;;i++)try{return await runTransaction(fs,async t=>{const s=await t.get(r),d=un(s);const x=fn(d);if(x)t.set(r,pack(x));return x})}
+    catch(e){if(i>9||!/permission-denied|aborted|failed-precondition/.test(e?.code))throw e;await new Promise(k=>setTimeout(k,60+Math.random()*(150+i*120)))}}}};
 const col=c=>{let q=[];const o={orderBy:(k,d)=>(q.push(orderBy(k,d)),o),limit:n=>(q.push(limit(n)),o),
   get:async()=>({docs:(await getDocs(query(collection(fs,c),...q))).docs.map(snap).filter(x=>x.exists)}),
   onSnapshot:(n,e)=>onSnapshot(query(collection(fs,c),...q),s=>n({docs:s.docs.map(snap).filter(x=>x.exists)}),e)};return o};
