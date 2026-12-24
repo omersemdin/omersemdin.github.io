@@ -1,0 +1,2 @@
+// Firebase web ayarları (gizli değildir, erişimi güvenlik kuralları sınırlar)
+window.EK_CONFIG={apiKey:"AIzaSyCHoD2JfUWBOParc9rAM3waE-5WlGhmyGQ",authDomain:"efsane-karma.firebaseapp.com",databaseURL:"https://efsane-karma-default-rtdb.europe-west1.firebasedatabase.app",projectId:"efsane-karma",storageBucket:"efsane-karma.firebasestorage.app",messagingSenderId:"1000296098919",appId:"1:1000296098919:web:648b14694e3d10be8c38c2"};

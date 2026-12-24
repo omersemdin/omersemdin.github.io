@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "live": {
+      "$code": {
+        ".read": "auth != null",
+        ".validate": "$code.matches(/^[a-z0-9]{4,8}$/)",
+        "p": { "$tab": {
+          ".write": "auth != null && $tab.beginsWith(auth.uid + '_')",
+          "u": { ".validate": "newData.val() === auth.uid" },
+          "c": { ".validate": "newData.val() === $code" },
+          "mi": { ".validate": "newData.isNumber()" },
+          "s": { ".validate": "newData.isNumber()" },
+          "n": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        } },
+        "e": { "$tab": {
+          ".write": "auth != null && $tab.beginsWith(auth.uid + '_')",
+          "c": { ".validate": "newData.val() === $code" },
+          "e": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 20" },
+          "mi": { ".validate": "newData.isNumber()" },
+          "w": { ".validate": "newData.isNumber()" },
+          "k": { ".validate": "newData.isString() && newData.val().length < 12" },
+          "$other": { ".validate": false }
+        } },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
