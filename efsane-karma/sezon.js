@@ -62,8 +62,9 @@ function makeOdds(t,a,b,ko,x,cpu,N=70){
   const ln=(m,z)=>z&&Math.abs(m-2.5)<1?2.5:Math.max(.5,Math.round(m-.5)+.5),tg=L[0]+L[1]-.1,tc=av(q=>q.c),lg=ln(tg,Math.random()<.35),lc=ln(tc,Math.random()<.35),pc=v=>Math.round(clamp(v,.03,.97)*100);
   return{w,lg,lc,g:pc(av(q=>q.g[0]+q.g[1]>lg)),c:pc(av(q=>q.c>lc)),p:pc(av(q=>q.pen)),r:pc(av(q=>q.red)),v:pc(av(q=>q.vr))}}
 const mkPct=(o,k,v)=>k==='w'?o.w[v]:v?o[k]:100-o[k];
-const rndPick=()=>({w:Math.random()*3|0,...Object.fromEntries(['g','c','p','r','v'].map(k=>[k,Math.random()*2|0]))});
-const cleanPick=q=>{const r=rndPick();for(const k in r)if(Number.isInteger(q?.[k])&&q[k]>=0&&q[k]<=(k==='w'?2:1))r[k]=q[k];return r};
+// Boş bırakılan bahiste çıkma ihtimali en yüksek seçenek geçerli olur
+const favPick=o=>Object.fromEntries(MK.map(([k])=>[k,mkOpt(k,o).map(q=>q[0]).reduce((a,b)=>mkPct(o,k,b)>mkPct(o,k,a)?b:a)]));
+const cleanPick=(q,o)=>{const r=favPick(o);for(const k in r)if(Number.isInteger(q?.[k])&&q[k]>=0&&q[k]<=(k==='w'?2:1))r[k]=q[k];return r};
 const truth=(M,o)=>{const q=facts(M),g=q.g;return{w:g[0]>g[1]?0:g[0]===g[1]?1:2,g:+(g[0]+g[1]>o.lg),c:+(q.c>o.lc),p:q.pen,r:q.red,v:q.vr}};
 // Bahis krallığı: sezon boyunca doğru bilinen toplam
 const betRank=S=>Object.entries(S.bk||{}).map(([i,q])=>({i:+i,n:q[0],k:q[1]})).filter(x=>S.T[x.i]).sort((a,b)=>b.n-a.n||a.k-b.k);

@@ -124,7 +124,7 @@ function stepIn(M){
     if(M.m===25&&M.p===1&&M.ref<=2&&tk(s,'tackle')<0){s.cx-=1;push('chem',i,'Hakem düdük çalmıyor, yumuşak kalan takım ikili mücadelelerde eziliyor. Kimya bozuldu.')}
     if(R()<.0015*(1+Math.max(0,tk(S[1-i],'tackle'))*.35))injury(M,i,push)});
   S.forEach((s,i)=>{if(s.cpu)cpuTactics(M,i,push)});
-  const pa=1/(1+Math.exp(-((pw[0].mid-pw[1].mid)*.055+(cm[0].poss||0)-(cm[1].poss||0)+PRESS[S[0].press][0]-PRESS[S[1].press][0]+keep(S[0])-keep(S[1])+(M.ha?.08:0))));
+  const pa=1/(1+Math.exp(-((pw[0].mid-pw[1].mid)*.055+(cm[0].poss||0)-(cm[1].poss||0)+PRESS[S[0].press][0]-PRESS[S[1].press][0]+keep(S[0])-keep(S[1]))));
   const a=R()<pa?0:1,b=1-a,A=S[a],B=S[b];A.pos++;M.poss=a;
   const lead=A.g-B.g;
   let q=.2*GF[CAT]*(M.ha?a?.98:1.02:1)*Math.exp((pw[a].att-pw[b].def)*.035)*MENT[A.ment][0]*MENT[B.ment][1]*PRESS[B.press][1]*(cm[a].att||1)*(cm[b].def||1)*(cm[b].open||1)*insQ(A,B,pw[a],pw[b]);

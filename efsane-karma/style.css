@@ -111,3 +111,4 @@ body.busy::after{content:"";position:fixed;top:0;left:0;height:4px;width:40%;bac
 #lov{position:absolute;left:8px;top:8px;z-index:2;pointer-events:none;background:#15130ae6;color:#fff;border-radius:10px;padding:6px 10px;min-width:210px;max-width:80%}#lov table{font-size:14px;margin:0}#lov td,#lov th{padding:2px 5px;border-color:#fff3;color:#fff}
 .lv td:nth-child(2),.lv th:nth-child(2){text-align:start}
 .gbar{position:sticky;top:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--k);color:#fff;border-radius:10px;padding:8px 8px 8px 14px}.gbar .gcd{font-size:28px;color:#ffd21c;margin-left:6px}
+.inj{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:4px;background:#fff;color:#d91e18;border:1.5px solid #d91e18;font:900 17px/1 Arial,sans-serif;margin-right:4px;vertical-align:-3px;flex:none}.sl .inj{position:absolute;left:0;top:-3px;margin:0;z-index:1}.nb{font-weight:400;font-size:14px}
