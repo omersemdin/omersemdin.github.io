@@ -16,7 +16,7 @@
         "e": { "$tab": {
           ".write": "auth != null && $tab.beginsWith(auth.uid + '_')",
           "c": { ".validate": "newData.val() === $code" },
-          "e": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 20" },
+          "e": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 60" },
           "mi": { ".validate": "newData.isNumber()" },
           "w": { ".validate": "newData.isNumber()" },
           "k": { ".validate": "newData.isString() && newData.val().length < 12" },

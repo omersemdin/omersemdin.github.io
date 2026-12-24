@@ -6,6 +6,8 @@ Futbolcu seçme, taktik ve lig oyunu: https://omersemdin.github.io/efsane-karma/
 |---|---|
 | `data.js`, `pools*.js` | Oyuncular, hocalar ve kategoriler |
 | `tactics.js`, `engine.js`, `sezon.js` | Taktik, maç motoru, sezon kuralları, bahis ve transfer |
+| `karar.js` | Oylama, fantezi fiyatları, şike, şaibe, gizli görev, basın toplantısı |
+| `ses.js`, `sw.js` | Maç sesleri ve bildirimler |
 | `saha.js` | Maç görüntüsü ve yakın kamera |
 | `app.js`, `style.css` | Ekranlar ve online oda |
 | `config.js` | Firebase web ayarları (gizli değildir) |

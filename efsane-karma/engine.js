@@ -54,7 +54,9 @@ function effs(t,cond){
   const {xi,form}=t,ci=t.coach,c=ci==null?null:C[ci],ov=t.ov,ch=chem(xi,form,ci,ov,t.cx||0),sl=F[form],pm=c?(planMatch(t)-60)/40*1.2:0;
   const e=xi.map((id,i)=>{const p=P[id];if(!p)return null;
     let v=p.o*fit(p,sl[i][0],c?.m.flex)*(1+(ch.per[i]-5)*KIMYA)+(ov?.r?.includes(id)?-3:planFit(c,p)*.6+(ov?.g?.includes(id)?3:0))+pm+(t.roles?roleFit(p,sl[i][0],roleOf(t,i))*.5:0);
+    v+=(t.fm?.[id]||0)*FORM;
     if(t.fresh?.includes(id))v+=c?.m.bench||0;
+    v*=t.pf||1;
     if(cond)v*=1-(100-(cond[id]??100))*.0017;
     return v});
   if(c?.m.star){const top=e.map((v,i)=>[v||0,i]).sort((a,b)=>b[0]-a[0]).slice(0,3);for(const [,i] of top)if(e[i]&&!ov?.r?.includes(xi[i]))e[i]+=c.m.star}
@@ -90,8 +92,10 @@ const canUse=(ids,form)=>['K','D','O','F'].every(g=>ids.filter(i=>P[i].g===g).le
 
 /* ---------- Maç motoru ---------- */
 const MENT={'-2':[.58,.6],'-1':[.77,.79],0:[1,1],1:[1.21,1.2],2:[1.4,1.46]},PRESS={'-1':[-.08,1.05,.78],0:[0,1,1],1:[.09,.92,1.38]};
-function newSide(t,i,x={}){return{late:x.late??null,c0:{...x.cond},ov:x.ov||null,fx:x.fx||[],cx:0,mn:{},i,xi:[...t.xi],bench:[...t.bench],form:t.form,coach:t.coach,ment:t.ment,press:t.press,tk:{...t.tk},roles:t.roles?[...t.roles]:null,sp:{...t.sp},mark:t.mark??null,cpu:t.cpu,cond:{...x.cond},y:{},r:{},off:[],fresh:[],subs:0,g:0,sh:0,on:0,xg:0,pos:0,foul:0,cor:0}}
-function newMatch(ta,a,tb,b,ko,seed=Math.random()*2**31|0,ha=false,x=null){const o={rs:seed};return seeded(o,()=>Object.assign(o,{ha,ref:x?.ref??3,inj:[],pw:null,so:null,n:0,g:0,gp:[],T:[newSide(ta,a,x?.s?.[0]),newSide(tb,b,x?.s?.[1])],m:0,p:1,add:1+(R()*3|0),ko,poss:0,log:[],goals:[],done:false,pen:null}))}
+function newSide(t,i,x={}){return{pf:x.pf||1,fo:x.fo||{},fm:{},late:x.late??null,c0:{...x.cond},ov:x.ov||null,fx:x.fx||[],cx:0,mn:{},i,xi:[...t.xi],bench:[...t.bench],form:t.form,coach:t.coach,ment:t.ment,press:t.press,tk:{...t.tk},roles:t.roles?[...t.roles]:null,sp:{...t.sp},mark:t.mark??null,cpu:t.cpu,cond:{...x.cond},y:{},r:{},off:[],fresh:[],subs:0,g:0,sh:0,on:0,xg:0,pos:0,foul:0,cor:0}}
+// Günlük form: sezon formu ve biraz şans. -1 kötü gün, +1 harika gün. Kaleciler çok daha az etkilenir
+const FORM=4,dayForm=M=>M.T.forEach(s=>{for(const id of [...s.xi,...s.bench])if(id!=null)s.fm[id]=Math.round(clamp((s.fo[id]||0)*.5+(R()+R()+R()-1.5)*.9,-1,1)*(P[id].g==='K'?.35:1)*100)/100});
+function newMatch(ta,a,tb,b,ko,seed=Math.random()*2**31|0,ha=false,x=null){const o={rs:seed};return seeded(o,()=>{Object.assign(o,{ha,ref:x?.ref??3,inj:[],pw:null,so:null,n:0,g:0,gp:[],T:[newSide(ta,a,x?.s?.[0]),newSide(tb,b,x?.s?.[1])],m:0,p:1,add:1+(R()*3|0),ko,poss:0,log:[],goals:[],done:false,pen:null});dayForm(o);return o})}
 const LIM={1:45,2:90,3:105,4:120};
 const nm=id=>P[id].s;
 const bump=(s,id,v)=>{s.r[id]=(s.r[id]??6.4)+v};
@@ -119,7 +123,7 @@ function stepIn(M){
   if(M.m===1)push('info',-1,'Maç başladı!');
   const S=M.T,pw=S.map((s,i)=>power(s,s.cond,S[1-i].mark)),cm=S.map(s=>C[s.coach].m);
   S.forEach((s,i)=>{for(const id of s.xi)if(id!=null)s.cond[id]=Math.max(25,(s.cond[id]??100)-(.20+(100-ADJ-P[id].at[P[id].g==='K'?4:5])*.007)*(P[id].g==='K'?.3:1)*(cm[i].tire||1)*PRESS[s.press][2]*(1+tk(s,'tempo')*.1+tk(s,'trans')*.08+tk(s,'line')*.03))});
-  S.forEach((s,i)=>{for(const id of s.xi)if(id!=null)s.mn[id]=(s.mn[id]||0)+1;
+  S.forEach((s,i)=>{for(const id of s.xi)if(id!=null){s.mn[id]=(s.mn[id]||0)+1;bump(s,id,(s.fm[id]||0)*.011+(R()-.5)*.05)}
     if(M.p===1&&M.m===40&&s.fx.includes('out5')){const on=s.xi.map((id,k)=>[id,k]).filter(([id,k])=>id!=null&&k);if(on.length){const [id,k]=one(on);s.xi[k]=null;s.tmp=id;push('out5',i,`Adam eksiltme! ${nm(id)} sakatlandı, takımı ilk yarıyı bir kişi eksik bitirecek.`,{id})}}
     if(M.m===25&&M.p===1&&M.ref<=2&&tk(s,'tackle')<0){s.cx-=1;push('chem',i,'Hakem düdük çalmıyor, yumuşak kalan takım ikili mücadelelerde eziliyor. Kimya bozuldu.')}
     if(R()<.0015*(1+Math.max(0,tk(S[1-i],'tackle'))*.35))injury(M,i,push)});
@@ -216,14 +220,14 @@ function foul(M,b,push){
 function sub(M,i,out,inn,push){
   const s=M.T[i],k=s.xi.indexOf(out);if(s.subs>=MAXSUB||k<0||!s.bench.includes(inn)||M.done||(inn===s.late&&M.p<2))return false;
   s.xi[k]=inn;s.bench=s.bench.filter(x=>x!==inn);s.off.push(out);s.fresh.push(inn);if(s.roles)s.roles[k]=bestRole(P[inn],F[s.form][k][0]);s.subs++;s.cond[inn]=s.c0[inn]??100;s.r[inn]=6.4;
-  const o={k:'sub',s:i,t:`Değişiklik: ${nm(inn)} girdi, ${nm(out)} çıktı.`,m:''+Math.min(M.m,LIM[M.p]),sc:[M.T[0].g,M.T[1].g]};
-  if(push)push('sub',i,o.t);else M.log.push(o);return o;
+  const o={k:'sub',s:i,inn,out,t:`Değişiklik: ${nm(inn)} girdi, ${nm(out)} çıktı.`,m:''+Math.min(M.m,LIM[M.p]),sc:[M.T[0].g,M.T[1].g]};
+  if(push)push('sub',i,o.t,{inn,out});else M.log.push(o);return o;
 }
 function cpuTactics(M,i,push){
   const s=M.T[i],d=s.g-M.T[1-i].g;
   if(M.m===66||M.m===80)s.ment=d<0?(M.m===80?2:1):d>0&&M.m===80?-1:s.ment;
   if([57,64,70,77,83].includes(M.m)&&s.bench.length){
-    let best=null;s.xi.forEach((id,k)=>{if(id==null||k===0)return;const pos=F[s.form][k][0];const cur=P[id].o*fit(P[id],pos)*(1-(100-s.cond[id])*.0032)-(s.y[id]?1.5:0);
+    let best=null;s.xi.forEach((id,k)=>{if(id==null||k===0)return;const pos=F[s.form][k][0];const cur=P[id].o*fit(P[id],pos)*(1-(100-s.cond[id])*.0032)-(s.y[id]?1.5:0)+((s.r[id]??6.4)-6.4)*1.5;
       for(const n of s.bench){const g=P[n].o*fit(P[n],pos)-cur;if(!best||g>best[0])best=[g,id,n]}});
     if(best&&best[0]>1)sub(M,i,best[1],best[2],push)}
 }

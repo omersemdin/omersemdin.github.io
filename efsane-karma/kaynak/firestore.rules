@@ -19,5 +19,18 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && (resource.data.host == request.auth.uid || resource.data.t < request.time - duration.value(3, 'd'));
     }
+    // Lig arşivi: yalnızca o ligin oyuncuları görür ve yazar, biten lig değişmez
+    match /leagues/{id} {
+      function lg() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['v', 'u', 'done', 't']) && d.keys().hasAll(['v', 'u', 'done', 't'])
+          && d.v is string && d.v.size() < 60000
+          && d.u is list && d.u.size() <= 8 && request.auth.uid in d.u
+          && d.done is bool && d.t == request.time;
+      }
+      allow read: if request.auth != null && request.auth.uid in resource.data.u;
+      allow create: if request.auth != null && id.matches('[a-z0-9]{8}') && lg();
+      allow update: if request.auth != null && lg() && request.auth.uid in resource.data.u && resource.data.done == false;
+    }
   }
 }

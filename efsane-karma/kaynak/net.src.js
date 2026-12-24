@@ -1,6 +1,6 @@
 // Web sürümünün online katmanı: oyun, window.claude.use('db'|'user'|'room') ile buraya bağlanır
 import {initializeApp} from 'firebase/app';
-import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,signInAnonymously,onAuthStateChanged,connectAuthEmulator} from 'firebase/auth';
+import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,signInAnonymously,onAuthStateChanged,connectAuthEmulator,EmailAuthProvider,linkWithCredential,createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,signOut} from 'firebase/auth';
 import {getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,onSnapshot,query,orderBy,limit,where,runTransaction,serverTimestamp,connectFirestoreEmulator} from 'firebase/firestore';
 import {getDatabase,ref,set,remove,onValue,onDisconnect,connectDatabaseEmulator} from 'firebase/database';
 const EMU=window.__EMU; // yalnızca yerel denemede
@@ -22,6 +22,15 @@ const wrap=p=>{const r=doc(fs,p);return{
 const col=c=>{let q=[];const o={orderBy:(k,d)=>(q.push(orderBy(k,d)),o),limit:n=>(q.push(limit(n)),o),
   get:async()=>({docs:(await getDocs(query(collection(fs,c),...q))).docs.map(snap).filter(x=>x.exists)}),
   onSnapshot:(n,e)=>onSnapshot(query(collection(fs,c),...q),s=>n({docs:s.docs.map(snap).filter(x=>x.exists)}),e)};return o};
+// Hesap: kullanıcı adı, Firebase'in e-posta alanına çevrilir. Gerçek e-posta istenmez
+const slug=n=>n.toLocaleLowerCase('tr').replace(/[çğıöşü]/g,c=>({ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u'})[c]).replace(/[^a-z0-9]/g,''),mail=n=>slug(n)+'@oyuncu.'+window.EK_CONFIG.projectId+'.firebaseapp.com';
+const acc={get name(){const u=auth.currentUser;return u&&!u.isAnonymous?u.displayName||u.email.split('@')[0]:null},slug,
+  // Bu telefondaki geçmiş kaybolmasın diye misafir kimliği hesaba çevrilir
+  up:async(n,p)=>{const u=auth.currentUser;if(u?.isAnonymous)await linkWithCredential(u,EmailAuthProvider.credential(mail(n),p));else await createUserWithEmailAndPassword(auth,mail(n),p);await updateProfile(auth.currentUser,{displayName:n})},
+  in:(n,p)=>signInWithEmailAndPassword(auth,mail(n),p),out:()=>signOut(auth)};
+// Lig arşivi: müze ve istatistikler buradan hesaplanır. Yalnızca o ligde oynayanlar okuyabilir
+const arc=uid=>({put:(id,d,u,done)=>setDoc(doc(fs,'leagues/'+id),{v:JSON.stringify(d),u,done,t:serverTimestamp()}),
+  mine:async()=>(await getDocs(query(collection(fs,'leagues'),where('u','array-contains',uid),limit(400)))).docs.map(s=>{try{const x=s.data();return{...JSON.parse(x.v),id:s.id,done:x.done}}catch(e){}}).filter(Boolean)});
 const signIn=()=>new Promise((ok,no)=>{const u=onAuthStateChanged(auth,x=>{if(x){u();ok(x)}else signInAnonymously(auth).catch(e=>{u();no(e)})},no)});
 // Anlık kanal: kim hangi dakikada ve emoji tepkileri
 let on=false;
@@ -36,7 +45,7 @@ function room(uid){const tab=uid+'_'+Math.random().toString(36).slice(2,8);
       onPeers:cb=>{pc=()=>cb(peers);return()=>{pc=()=>{}}},
       emit:async(_,m)=>{if(m.e!=null)await set(em,{...m,k:Math.random().toString(36).slice(2,9)})},
       on:(_,cb,cl)=>{const u=onValue(ref(rt,`live/${code}/e`),s=>{const v=s.val()||{},first=!seen;seen??={};for(const k in v){if(!first&&seen[k]!==v[k].k&&k!==tab)cb({data:v[k],sameTab:false});seen[k]=v[k].k}},()=>cl?.());return u}}}}}
-const ready=(async()=>{const u=await signIn();return{db:{doc:wrap,collection:col},user:{id:async()=>u.uid,can:async()=>true},room:room(u.uid)}})();
+const ready=(async()=>{const u=await signIn();return{db:{doc:wrap,collection:col},user:{id:async()=>u.uid,can:async()=>true},room:room(u.uid),acc,arc:arc(u.uid)}})();
 ready.catch(e=>console.error('firebase',e));
 window.claude={use:n=>ready.then(o=>o[n])};
 window.EK_WEB=true;
