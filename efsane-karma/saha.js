@@ -3,7 +3,7 @@
 const FL=105,FW=68,rnd=(a,b)=>a+Math.random()*(b-a),hyp=Math.hypot,lerp=(a,b,t)=>a+(b-a)*t;
 const TS=1.6,MINUTE=750; // sahadaki zaman hızı ve bir maç dakikasının süresi (ms)
 function makeView(H){
-  const sim={ag:{},gone:[],b:{x:FL/2,y:FW/2,z:0},fl:null,side:0,hold:null,want:null,free:true,mode:'kick',kick:0,flip:0,pin:{},dwell:.6,t:0,boost:1,cam:{x:FL/2,y:FW/2,w:60},last:null};
+  const sim={pos:[0,0],ag:{},gone:[],b:{x:FL/2,y:FW/2,z:0},fl:null,side:0,hold:null,want:null,free:true,mode:'kick',kick:0,flip:0,pin:{},dwell:.6,t:0,boost:1,cam:{x:FL/2,y:FW/2,w:60},last:null};
   const vis={dbg:0,q:[],cur:null,shown:[],sc:[0,0],pens:null,m:0,end:false,sim,mt:0,flash:0,fouls:null,full:false,dark:0,slow:1,pw:-1};
   const M=()=>H.M(),dir=i=>i^sim.flip;
   const U=(i,x)=>dir(i)?FL-x:x,Vv=(i,y)=>dir(i)?FW-y:y;
@@ -59,14 +59,16 @@ function makeView(H){
   }
   /* ---- Bir adım ---- */
   function tick(dt){
-    sync();sim.t+=dt;
+    sync();sim.t+=dt;if(sim.mode==='play'&&!sim.b.out&&!sim.cine)sim.pos[sim.side]+=dt;
+    if(sim.mode==='play'&&(sim.rt=(sim.rt||0)-dt)<=0){sim.rt=.09;const p=[];each((a,i)=>p.push([a.x,a.y,i]));(sim.rec??=[]).push([sim.b.x,sim.b.y,p,sim.side]);if(sim.rec.length>42)sim.rec.shift()}
     if(sim.hold!=null){const id=M().T[sim.side].xi[sim.hold];if(sim.hid!=null&&sim.hs===sim.side&&sim.hk===sim.hold&&id!==sim.hid){const k=M().T[sim.side].xi.indexOf(sim.hid);sim.hold=k>=0?k:null}
       sim.hk=sim.hold;sim.hs=sim.side;sim.hid=sim.hold==null?null:M().T[sim.side].xi[sim.hold]}else sim.hid=null;const b=sim.b,G=[shape(0),shape(1)];
     if(sim.fl){const f=sim.fl;f.t+=dt;const p=Math.min(1,f.t/f.T),e=f.shot?p:1-Math.pow(1-p,1.35);
       if(f.to&&M().T[f.to[0]].xi[f.to[1]]!==f.tid)f.to=null;
-      b.x=lerp(f.x0,f.x1,e);b.y=lerp(f.y0,f.y1,e);b.z=4*f.h*p*(1-p)+f.up*p;
+      b.x=lerp(f.x0,f.x1,e);b.y=lerp(f.y0,f.y1,e);b.z=f.z0*(1-p)+4*f.h*p*(1-p)+f.up*p;
+      if(f.head&&p>.7&&!f.j){f.j=1;const r=f.to?A(...f.to):null;if(r)r.jump=.6;const q=nearest(1-f.to[0],{x:f.x1,y:f.y1});if(q>0&&dist(A(1-f.to[0],q),{x:f.x1,y:f.y1})<3.5)A(1-f.to[0],q).jump=.55}
       const rc=f.to?A(...f.to):null,early=rc&&!f.shot&&p>.5&&p<1&&b.z<.9&&dist(rc,b)<1.15;
-      if(p>=1||early){sim.fl=null;if(!f.up)b.z=0;if(f.park)b.set=1;if(rc){const was=sim.side;sim.side=f.to[0];if(early||dist(rc,b)<1.9){grab(f.to[1],rnd(.25,.85));if(f.cut&&was!==sim.side)tag(rc,'Araya girdi')}else sim.hold=null}
+      if(p>=1||early){sim.fl=null;if(!f.up)b.z=0;if(f.park)b.set=1;if(rc){const was=sim.side;sim.side=f.to[0];if(early||dist(rc,b)<1.9){const z=b.z;grab(f.to[1],rnd(.25,.85));if(f.head)b.z=z;if(f.cut&&was!==sim.side)tag(rc,'Araya girdi')}else sim.hold=null}
         // kimse yetişmediyse top bir süre daha yuvarlanır
         if(sim.hold==null&&!f.shot&&!f.park&&!b.out){const l=hyp(f.x1-f.x0,f.y1-f.y0)||1,q=Math.min(6,l/f.T*.3);b.vx=(f.x1-f.x0)/l*q;b.vy=(f.y1-f.y0)/l*q}}}
     else if(sim.hold==null&&!b.set&&!b.out&&(b.vx||b.vy)){b.x=clamp(b.x+b.vx*dt,.6,104.4);b.y=clamp(b.y+b.vy*dt,.6,67.4);const v=hyp(b.vx,b.vy),q=Math.max(0,v-3.6*dt)/(v||1);b.vx*=q;b.vy*=q}
@@ -96,6 +98,8 @@ function makeView(H){
           else if(i===sim.side&&k&&sim.hold!=null&&sim.hold!==k){const h=A(i,sim.hold);if(h){const d=dist(a,h);if(d<7){t=[t[0]+(a.x-h.x)/(d||1)*6,t[1]+(a.y-h.y)/(d||1)*6]}else if(d>15&&d<27&&near2.includes(k)){t=[lerp(t[0],h.x+(a.x-h.x)/d*13,.45),lerp(t[1],h.y+(a.y-h.y)/d*13,.45)];fast=.7}}}}
       }
       a.tx=t[0];a.ty=t[1];a.fast=fast});
+    // Karşı karşıya pozisyonda golcünün yanındaki savunmacı geçilir ve geride kalır
+    if(sim.brk!=null&&sim.hold!=null&&sim.side!==sim.brk){const h=A(sim.side,sim.hold);if(h)each((a,i,k)=>{if(i===sim.brk&&k&&a.slow<=0&&dist(a,h)<3.2){a.slow=1.6;if(dist(a,h)<1.8)a.fall=.7}})}
     // hareket
     const all=[];each(a=>all.push(a));
     for(const a of all){
@@ -103,11 +107,11 @@ function makeView(H){
       let sp=Math.min(d*2.4,vmx*(a.fast||(d>11?.88:d>5?.62:.36)));
       dx=dx/d*sp;dy=dy/d*sp;
       if(!sim.pin[a.i*20+a.k])for(const o of all)if(o!==a){const q=dist(a,o),m=o.i===a.i?4.4:1.7;if(q<m&&q>.01){const z=(m-q)*(o.i===a.i?1.1:2.2);dx+=(a.x-o.x)/q*z;dy+=(a.y-o.y)/q*z}}
-      const ax=dx-a.vx,ay=dy-a.vy,al=hyp(ax,ay)||.001,lim=(a.fast?13:8.5)*sim.boost*dt;const q=Math.min(1,lim/al);a.vx+=ax*q;a.vy+=ay*q;
-      a.x=clamp(a.x+a.vx*dt,-3,108);a.y=clamp(a.y+a.vy*dt,-3,71);a.dive=Math.max(0,a.dive-dt);a.fall=Math.max(0,(a.fall||0)-dt);if(a.fall>0){a.vx*=.86;a.vy*=.86}
+      const dl=hyp(dx,dy),dm=a.vm*1.12*sim.boost*(sim.brk===a.i&&!a.gk?.8:1);if(dl>dm){dx*=dm/dl;dy*=dm/dl}const ax=dx-a.vx,ay=dy-a.vy,al=hyp(ax,ay)||.001,lim=(a.fast?13:8.5)*sim.boost*dt;const q=Math.min(1,lim/al);a.vx+=ax*q;a.vy+=ay*q;
+      a.x=clamp(a.x+a.vx*dt,-3,108);a.y=clamp(a.y+a.vy*dt,-3,71);a.dive=Math.max(0,a.dive-dt);a.jump=Math.max(0,(a.jump||0)-dt);a.fall=Math.max(0,(a.fall||0)-dt);if(a.fall>0){a.vx*=.86;a.vy*=.86}
       const v=hyp(a.vx,a.vy),want=v>1.4?Math.atan2(a.vy,a.vx):Math.atan2(b.y-a.y,b.x-a.x);let df=((want-a.f+Math.PI*3)%(Math.PI*2))-Math.PI;a.f+=df*Math.min(1,dt*(v>1.4?8:4));a.ph+=v*dt*2.1;a.v=v}
-    sim.gone=sim.gone.filter(a=>{if(a.stay>0){a.stay-=dt;a.v=0;return true}const d=hyp(FL/2-a.x,-4-a.y);if(d<1.5)return false;a.vx=(FL/2-a.x)/d*4.5;a.vy=(-4-a.y)/d*4.5;a.x+=a.vx*dt;a.y+=a.vy*dt;a.f=Math.atan2(a.vy,a.vx);a.v=4.5;a.ph+=4.5*dt*2.1;return true});
-    if(!sim.fl&&sim.hold!=null){const h=A(sim.side,sim.hold);if(!h)sim.hold=null;else{sim.last=[sim.side,sim.hold];if(sim.mode!=='kick'&&!b.set){const o=h.gk&&sim.hand?.35:.85+Math.abs(Math.sin(h.ph))*.35;const ox=h.x+Math.cos(h.f)*o-b.x,oy=h.y+Math.sin(h.f)*o-b.y,od_=hyp(ox,oy)||.001,mv=Math.min(od_*Math.min(1,dt*16),dt*13);b.x+=ox/od_*mv;b.y+=oy/od_*mv}}}
+    sim.gone=sim.gone.filter(a=>{if(a.to){const d=hyp(a.to.x-a.x,a.to.y-a.y)||1,q=d>1.2?Math.min(8.4,d*2.4):0;a.vx=(a.to.x-a.x)/d*q;a.vy=(a.to.y-a.y)/d*q;a.x+=a.vx*dt;a.y+=a.vy*dt;a.v=q;a.ph+=q*dt*2.1;if(q)a.f=Math.atan2(a.vy,a.vx);return true}if(a.stay>0){a.stay-=dt;a.v=0;return true}const d=hyp(FL/2-a.x,-4-a.y);if(d<1.5)return false;a.vx=(FL/2-a.x)/d*4.5;a.vy=(-4-a.y)/d*4.5;a.x+=a.vx*dt;a.y+=a.vy*dt;a.f=Math.atan2(a.vy,a.vx);a.v=4.5;a.ph+=4.5*dt*2.1;return true});
+    if(!sim.fl&&sim.hold!=null){const h=A(sim.side,sim.hold);if(!h)sim.hold=null;else{sim.last=[sim.side,sim.hold];if(sim.mode!=='kick'&&!b.set&&b.z<1){const o=h.gk&&sim.hand?.35:.85+Math.abs(Math.sin(h.ph))*.35;const ox=h.x+Math.cos(h.f)*o-b.x,oy=h.y+Math.sin(h.f)*o-b.y,od_=hyp(ox,oy)||.001,mv=Math.min(od_*Math.min(1,dt*16),dt*13);b.x+=ox/od_*mv;b.y+=oy/od_*mv}}}
     else if(chase>=0){const c=A(sim.side,chase),r=rival>=0?A(1-sim.side,rival):null,dc=c?dist(c,b):9,dr=r?dist(r,b):9;if(dr<1.3&&dr<dc){sim.side=1-sim.side;grab(rival,rnd(.3,.7));tag(r,'Topu aldı')}else if(dc<1.3)grab(chase,rnd(.2,.7))}
     if(sim.free&&sim.mode==='play'&&!sim.fl&&sim.hold!=null){sim.dwell-=dt;const h=A(sim.side,sim.hold),op=nearest(1-sim.side,b),od=op>=0?dist(A(1-sim.side,op),b):9;
       if(sim.want!=null&&sim.want!==sim.side){if(sim.dwell<.35||od<2.4)lose(sim.want)}
@@ -119,19 +123,19 @@ function makeView(H){
     for(let n=-3;n<=3;n++){const an=n*.42,tu=u+Math.cos(an)*7,tv=v+Math.sin(an)*7;if(tv<2.5||tv>65.5)continue;const [x,y]=xy(i,tu,tv);let fr=12;M().T[1-i].xi.forEach((id,q)=>{const e=sim.ag[id];if(e&&q)fr=Math.min(fr,hyp(e.x-x,e.y-y))});
       let sc=fr*1.1+(tu>88?-6:Math.cos(an)*4)+(tu>70?-(Math.abs(tv-34)-14)*.05:0);if(!best||sc>best[0])best=[sc,x,y]}
     return best?[best[1],best[2]]:[a.x,a.y]}
-  function kickTo(x1,y1,o={}){const b=sim.b;b.z=0;const d=hyp(x1-b.x,y1-b.y);b.set=0;b.vx=b.vy=0;sim.hand=0;sim.ts=sim.t;sim.fl={cut:o.cut,near:o.near,x0:b.x,y0:b.y,x1,y1,t:0,T:Math.max(.16,d/(o.sp||(d>26?23:19))),h:o.h??(d>30?4.5:d>22?1.6:0),to:o.to||null,shot:o.shot,lock:o.lock,park:o.park,up:o.up||0,tid:o.to?M().T[o.to[0]].xi[o.to[1]]:null};sim.hold=null}
+  function kickTo(x1,y1,o={}){const b=sim.b;b.z=o.z0||0;const d=hyp(x1-b.x,y1-b.y);b.set=0;b.vx=b.vy=0;sim.hand=0;sim.ts=sim.t;sim.fl={cut:o.cut,near:o.near,head:o.head,z0:o.z0||0,x0:b.x,y0:b.y,x1,y1,t:0,T:Math.max(.16,d/(o.sp||(d>26?23:19))),h:o.h??(d>30?4.5:d>22?1.6:0),to:o.to||null,shot:o.shot,lock:o.lock,park:o.park,up:o.up||0,tid:o.to?M().T[o.to[0]].xi[o.to[1]]:null};sim.hold=null}
   // Pas, alıcının koştuğu yere atılır ve düz gider
   function passTo(i,k,o={}){const r=A(i,k);if(!r)return;const b=sim.b;let x=o.x??r.x,y=o.y??r.y;if(o.x==null){const v=hyp(r.vx,r.vy),m=Math.min(1,7/(v||1))*.85;for(let n=0;n<3;n++){const T=hyp(x-b.x,y-b.y)/(o.sp||19);x=clamp(r.x+r.vx*T*m,1.5,103.5);y=clamp(r.y+r.vy*T*m,1.5,66.5)}}
     else for(let n=0;n<3;n++){const D=hyp(x-b.x,y-b.y),T=D/(o.sp||(D>26?23:19)),L=hyp(x-r.x,y-r.y),q=Math.max(0,r.vm*T*.8-.6);if(L>q){x=r.x+(x-r.x)/L*q;y=r.y+(y-r.y)/L*q}}
     kickTo(clamp(x,1,104),clamp(y,1,67),{...o,to:[i,k]})}
-  const grab=(k,dw)=>{sim.hold=k;sim.dwell=dw;sim.ts=sim.t;sim.b.vx=sim.b.vy=0;sim.chg=null},tag=(a,t)=>{if(a)vis.tag={a,t,n:1100}};
+  const grab=(k,dw)=>{sim.b.z=0;sim.hold=k;sim.dwell=dw;sim.ts=sim.t;sim.b.vx=sim.b.vy=0;sim.chg=null},tag=(a,t)=>{if(a){vis.tag={a,t,n:1100};const n=P[a.id].s;talk(t==='Araya girdi'?`${n} araya girdi.`:t==='Taça çıktı'?'Top taca çıktı.':t==='Faul'?'':`Topu ${n} ${t==='Topu aldı'?'aldı':'kaptı'}.`,a.i)}},talk=(t,i,now)=>{if(t&&!vis.rep)H.live?.(t,i,now)};
   function pass(){
     const i=sim.side,k=sim.hold,h=A(i,k),s=M().T[i],u=U(i,h.x),dirc=tk(s,'pass'),c=[];
     s.xi.forEach((id,q)=>{const a=sim.ag[id];if(!a||q===k||(q===0&&(u>38||Math.random()<.5)))return;const d=dist(a,h);if(d<5||d>46)return;const du=U(i,a.x)-u;
       let open=9,lane=6;M().T[1-i].xi.forEach((e,n)=>{const z=sim.ag[e];if(!z||!n)return;open=Math.min(open,dist(z,a));const t=clamp(((z.x-h.x)*(a.x-h.x)+(z.y-h.y)*(a.y-h.y))/(d*d),.1,.95);lane=Math.min(lane,hyp(h.x+(a.x-h.x)*t-z.x,h.y+(a.y-h.y)*t-z.y))});
-      let hi=lane<1.6&&d>19,w=Math.exp(-Math.abs(d-(dirc>0?24:dirc<0?11:16))/(dirc>0?15:10))*(.25+open*.16)*(hi?.3:lane<1.3?.03:.12+lane*.2)*(open<1.8?.35:1)*Math.exp(clamp(du,-20,22)*(u>76?-.02:.032+dirc*.01));if(U(i,a.x)>90)w*=.35;c.push([w,q,d,hi])});
+      let hi=lane<1.6&&d>19,w=Math.exp(-Math.abs(d-(dirc>0?24:dirc<0?11:16))/(dirc>0?15:10))*(.25+open*.16)*(hi?.3:lane<1.3?.03:.12+lane*.2)*(open<1.8?.35:1)*Math.exp(clamp(du,-20,22)*(u>76?-.02:.032+dirc*.01));if(U(i,a.x)>90)w*=.35;if(du<-14)w*=.12;c.push([w,q,d,hi])});
     if(!c.length){sim.dwell=.4;return}
-    const q=pickW(c,x=>x[0]*x[0]);passTo(i,q[1],{h:q[3]?Math.max(2.8,q[2]*.13):q[2]>30?4:q[2]>22&&Math.random()<.4?2:0});
+    const q=pickW(c,x=>x[0]*x[0]),r_=A(i,q[1]),n1=P[h.id].s,n2=P[r_.id].s,dd=U(i,r_.x)-u;talk(q[2]>27?`${n1} uzun oynadı, hedefte ${n2} var.`:u+dd>68&&dd>5?`${n1} ileri oynadı, ${n2} topla buluşuyor.`:dd<-9?`${n1} geriye döndü, ${n2} oyunu kuruyor.`:Math.abs(r_.y-h.y)>18?`${n1} oyunun yönünü değiştirdi.`:'',i);passTo(i,q[1],{h:q[3]?Math.max(2.8,q[2]*.13):q[2]>30?4:q[2]>22&&Math.random()<.4?2:0});
   }
   /* Top kaybı: top her zaman görünen bir sebeple el değiştirir. Ya rakip ayağından alır,
      ya bir arkadaşa atılan pasın önüne geçer, ya da top taca çıkar. j: topu kazanacak takım */
@@ -154,24 +158,24 @@ function makeView(H){
     if(!best)return false;kickTo(best[3],best[4],{sp,h:0,to:[j,best[2]],cut:1,near:[i,best[1]]});return true}
   // Taç: top çizgiden çıkar, rakip kullanır
   function throwLost(j){const b=sim.b,i=1-j,y=b.y<34?-.6:FW+.6,x=clamp(b.x+rnd(1,6)*(dir(i)?-1:1),4,101);tag(A(i,sim.hold),'Taça çıktı');kickTo(x,y,{sp:14,h:.4});sim.free=false;
-    vis.q.unshift({till:()=>!sim.fl,max:900},{on:()=>{sim.side=j;sim.b.out=1;const k=nearest(j,sim.b);sim.thr=k;sim.pin[j*20+k]=[x,y,1]},till:()=>{const a=A(j,sim.thr);return!a||hyp(a.x-x,a.y-y)<1},max:2200},{on:()=>{sim.b.out=0;sim.pin={};grab(sim.thr,.35);const a=A(j,sim.thr);if(a&&hyp(a.x-x,a.y-y)<3){a.x=x;a.y=y;a.vx=a.vy=0}sim.free=true},max:60})}
+    vis.q.unshift({till:()=>!sim.fl,max:900},{on:()=>{sim.side=j;sim.b.out=1;const k=nearest(j,sim.b);sim.thr=k;sim.pin[j*20+k]=[x,y,1]},till:()=>{const a=A(j,sim.thr);return!a||hyp(a.x-x,a.y-y)<1},max:2200},{on:()=>{sim.b.out=0;sim.pin={};grab(sim.thr,.35);sim.free=true},max:60})}
   // İkili mücadele: topa ulaşan savunmacı kapar, kaptıran bir an sendeler
   function take(j,op){const h=A(1-j,sim.hold);if(h)h.slow=.8;sim.side=j;grab(op,rnd(.5,1));tag(A(j,op),'Topu kaptı')}
   /* ---- Sahneler ---- */
-  const idx=(i,id)=>M().T[i].xi.indexOf(id);
+  const idx=(i,id)=>id==null?-1:M().T[i].xi.indexOf(id);
   const Q=(...a)=>vis.q.push(...a);
   const ball=(i,u,v,set=1)=>{const p=xy(i,u,v);Object.assign(sim.b,{x:p[0],y:p[1],z:0,out:0,set});sim.fl=null};
   const put=(i,k,u,v,au=u,av=v)=>{const a=A(i,k);if(!a)return;const p=xy(i,u,v),q=xy(i,au,av);a.x=p[0];a.y=p[1];a.vx=a.vy=0;a.run=null;a.fall=0;a.dive=0;a.f=Math.atan2(q[1]-p[1],q[0]-p[0])||(dir(i)?Math.PI:0)};
-  const cut=fn=>({fade:fn});
+  const cut=fn=>({fade:()=>{sim.old=sim.rec;sim.rec=[];fn()}});
   // Kesmede herkesi topa göre doğru yerine koy
-  function settle(skip=[]){const G=[shape(0),shape(1)];each((a,i,k)=>{if(skip.includes(i*20+k))return;a.run=null;const pin=sim.pin[i*20+k],q=pin?[pin[0]+rnd(-1.2,1.2),pin[1]+rnd(-1.2,1.2)]:xy(i,...goal(a,i,k,G));a.x=clamp(q[0],0,FL);a.y=clamp(q[1],0,FW);a.vx=a.vy=0;a.fall=a.dive=0;a.f=Math.atan2(sim.b.y-a.y,sim.b.x-a.x)})}
-  const clear=()=>{sim.b.vx=sim.b.vy=0;sim.pin={};sim.mode='play';sim.boost=1;sim.free=false;sim.want=null;sim.chg=null;sim.hand=0;vis.slow=1};
+  function settle(skip=[]){const G=[shape(0),shape(1)];each((a,i,k)=>{if(skip.includes(i*20+k))return;a.run=null;const pin=sim.pin[i*20+k],q=pin?[pin[0]+rnd(-1.2,1.2),pin[1]+rnd(-1.2,1.2)]:xy(i,...goal(a,i,k,G));a.x=clamp(q[0],0,FL);a.y=clamp(q[1],0,FW);a.vx=a.vy=0;a.fall=a.dive=a.cel=0;a.f=Math.atan2(sim.b.y-a.y,sim.b.x-a.x)})}
+  const clear=()=>{sim.brk=null;sim.b.vx=sim.b.vy=0;sim.pin={};sim.mode='play';sim.boost=1;sim.free=false;sim.want=null;sim.chg=null;sim.hand=0;vis.slow=1};
   const cine=(i,kind)=>{sim.cine={i,kind,c:null,at:null}},top=()=>{sim.cine=null;vis.slow=1};
-  const resume=(i,k)=>({on:()=>{const fl=sim.fl;clear();top();sim.free=true;sim.ts=sim.t;sim.b.set=0;sim.b.out=0;if(i!=null&&!(k==null&&fl?.to&&fl.to[0]===i)){sim.side=i;sim.hold=k??null;sim.fl=null;sim.dwell=k===0?1.1:.5}},max:30});
+  const resume=(i,k)=>({on:()=>{if(k==='n'){sim.fl=null;const q=nearest(i,sim.b),a=A(i,q);if(a&&dist(a,sim.b)>2.5&&sim.jump!==undefined&&vis.dark>0)put(i,q,bu(i)-1,bv(i),105,34);return resume(i,q<0?null:q).on()}const fl=sim.fl;clear();top();sim.free=true;sim.ts=sim.t;sim.b.set=0;sim.b.out=0;if(i!=null&&!(k==null&&fl?.to&&fl.to[0]===i)){sim.side=i;sim.hold=k??null;sim.fl=null;sim.dwell=k===0?1.1:.5}},max:30});
   // i takımı topu gerçekten kapana kadar oyna
   const own=i=>{let was;return{on:()=>{was=sim.side;sim.free=false;sim.mode='play';sim.want=null;sim.ts=sim.t-.2},
     till:()=>{if(sim.side!==i&&!sim.fl){if(sim.hold==null)sim.side=i;else lose(i)}return sim.side===i&&!sim.fl&&sim.hold!=null&&(was===i||sim.t-sim.ts>.35)},max:5200}};
-  const line=(i,flip)=>{sim.kick=i;clear();sim.free=false;if(flip!=null)sim.flip=flip;sim.mode='kick';sim.hold=null;sim.side=i;Object.assign(sim.b,{x:FL/2,y:FW/2,z:0,set:1,out:0});sim.fl=null;each((a,s,k)=>{const p=spot(s,k);a.x=p[0];a.y=p[1];a.vx=a.vy=0;a.fall=a.dive=0;a.run=null;a.f=Math.atan2(FW/2-a.y,FL/2-a.x)})};
+  const line=(i,flip)=>{sim.kick=i;clear();sim.free=false;if(flip!=null)sim.flip=flip;sim.mode='kick';sim.hold=null;sim.side=i;Object.assign(sim.b,{x:FL/2,y:FW/2,z:0,set:1,out:0});sim.fl=null;each((a,s,k)=>{const p=spot(s,k);a.x=p[0];a.y=p[1];a.vx=a.vy=0;a.fall=a.dive=a.cel=0;a.run=null;a.f=Math.atan2(FW/2-a.y,FL/2-a.x)})};
   const kickoff=(i,flip)=>[cut(()=>{top();line(i,flip)}),{max:450},{on:()=>{sim.mode='play';sim.side=i;sim.b.set=0;sim.hold=nearest(i,sim.b);sim.dwell=.25;sim.free=true;sim.want=i},max:200}];
   const goalKick=j=>[cut(()=>{top();clear();sim.side=j;ball(j,5.5,34+rnd(-6,6));sim.hold=null;settle();const b=sim.b;put(j,0,bu(j)-1.2,bv(j),40,34)}),{max:350},resume(j,0)];
   const boxMen=(i,ex)=>{ // duran topta ceza sahasını doldur
@@ -182,41 +186,44 @@ function makeView(H){
   const danger=o=>{if(vis.rep)return true;const h=(o.xg*9973)%1;return o.k==='goal'||o.inn||o.k==='post'||['one','fk'].includes(o.kind)||o.xg>.115?h<.6:h<.2};
   function shotScene(o){
     const i=o.s,j=1-i,g=o.k,kS=()=>{const k=idx(i,o.sh);return k<0?nearest(i,sim.b):k},kA=()=>{const k=idx(i,o.as);return k<0||k===kS()?-1:k},sd=o.lat>50?1:-1,off=(o.lat-50)/32;
-    const corner=/^Korner/.test(o.t),kind=o.kind,big=danger(o);let su,sv,au,av;
+    const corner=/^Korner/.test(o.t),kind=o.kind,big=danger(o)||(kind==='head'&&o.as==null&&!corner);let su,sv,au,av;
     su=kind==='fk'?rnd(78,83):kind==='out'?rnd(79,84):kind==='head'?rnd(97,99.5):kind==='one'?rnd(91,95):rnd(91,96);
     sv=34+off*(kind==='out'||kind==='fk'?11:kind==='head'?5:kind==='one'?7:11);
     au=corner?104.6:kind==='head'?rnd(92,99):kind==='one'?rnd(66,74):kind==='out'?rnd(74,82):rnd(84,93);
     av=corner?(sd>0?67.6:.4):kind==='head'?(sd>0?rnd(59,64):rnd(4,9)):34+sd*-1*rnd(9,17);
     if(kind==='one')av=34+sd*rnd(-6,12);
+    // Son savunmacının hizası. Pas çıkana kadar golcü bunun önüne geçmez
+    const lineU=()=>{const a=[];M().T[j].xi.forEach(id=>{const z=sim.ag[id];if(z)a.push(U(i,z.x))});a.sort((x,y)=>y-x);return Math.max(a[1]??90,bu(i),52.5)},wt=kind==='head'?6:kind==='one'?17:9;
+    const ready=()=>{const a=S0();if(!a)return true;const L=lineU(),u=Math.min(su-(kind==='one'?12:2),L-.5);pinK(i,kS(),u,sv+sd*(kind==='head'?2:0),1);const k=kA(),q=k>=0?A(i,k):null;return U(i,a.x)<=L+.25&&hyp(U(i,a.x)-u,Vv(i,a.y)-sv)<(kind==='one'?9:5)&&U(i,a.x)>su-(kind==='one'?24:10)&&(!q||hyp(U(i,q.x)-au,Vv(i,q.y)-av)<(kind==='head'?8:12))};
     const S0=()=>A(i,kS()),near=(a,u,v,d)=>{const p=xy(i,u,v);return!a||hyp(a.x-p[0],a.y-p[1])<d};
     if(kind==='fk'||corner){
       Q(cut(()=>{clear();sim.side=i;sim.hold=null;corner?ball(i,au,av):ball(i,su,sv);
         if(corner)boxMen(i,[kA(),kS()]);else{boxMen(i,[kS()]);for(let n=1;n<5;n++){const u=su+9.2,v=34+(sv-34)*.45+(n-2.5)*.95;pinK(j,[2,3,6,7][n-1],FL-u,FW-v)}}
-        pinK(j,0,1,34);if(corner){pinK(i,kA(),104.9,av);pinK(i,kS(),su-7,sv+sd*3)}else pinK(i,kS(),su-3.4,sv-1.4);settle();cine(i,corner?'corner':'fk')}),{max:750});
-      if(corner)Q({on:()=>{sim.b.set=0;pinK(i,kS(),su,sv);const p=xy(i,su,sv);kickTo(p[0],p[1],{h:4.5,sp:21,lock:1,to:[i,kS()]})},till:()=>!sim.fl,max:1700});
+        pinK(j,0,1,34);if(corner){pinK(i,kA(),104.9,av);pinK(i,kS(),su-7,sv+sd*3)}else pinK(i,kS(),su-3.4,sv-1.4);settle();cine(i,corner?'corner':'fk');const w=corner?kA():kS();if(w>=0)talk(`${corner?'Korner':'Tehlikeli yerden serbest vuruş'}. Topun başında ${P[M().T[i].xi[w]].s} var.`,i,1)}),{max:750});
+      if(corner)Q({on:()=>{sim.b.set=0;pinK(i,kS(),su,sv);const p=xy(i,su,sv);kickTo(p[0],p[1],{h:4.2,up:1.95,head:1,sp:21,lock:1,to:[i,kS()]})},till:()=>!sim.fl,max:1700});
       else Q({on:()=>pinK(i,kS(),su-.7,sv),till:()=>near(S0(),su-.7,sv,.9),max:900});
     }else{
       const wait=kind==='head'?9:kind==='one'?17:11;
       if(!vis.rep)Q(own(i));
       if(big)Q(cut(()=>{ // yakın kameraya kes: pas verecek oyuncu topla, golcü koşuya hazır
         clear();sim.side=i;const k=kA(),c=k>=0?k:kS();if(k>=0)ball(i,au-3.5,av,0);else ball(i,su-10,sv+sd*3,0);sim.hold=c;const keepK=[i*20+kS(),i*20+c];settle(keepK);
-        put(i,kS(),su-wait,sv+sd*(kind==='head'?5:3),105,34);if(k>=0){put(i,k,au-4.2,av,105,34);pinK(i,k,au,av,.6);pinK(i,kS(),su-wait+2,sv+sd*3,.4)}else pinK(i,kS(),su,sv,.85);
+        put(i,kS(),su-wait,sv+sd*(kind==='head'?5:3),105,34);if(k>=0){put(i,k,au-4.2,av,105,34);pinK(i,k,au,av,.6);pinK(i,kS(),su-wait+2,sv+sd*3,.4);const a=S0(),L=lineU();if(a&&U(i,a.x)>L-.4)put(i,kS(),L-.8,sv+sd*3,105,34)}else pinK(i,kS(),su,sv,.85);
         if(kind==='one'){let n=0;M().T[j].xi.forEach((id,q)=>{const a=A(j,q);if(a&&q&&U(i,a.x)>su-wait+3)put(j,q,FL-(su-wait+1+(n%3)),FW-(14+n++*10))})}
-        cine(i,'play')}),{max:k0()?420:150});
+        cine(i,'play');talk(`Tehlikeli atak! Top ${P[M().T[i].xi[c]].s} ayağında.`,i,1)}),{max:k0()?420:150});
       else Q({on:()=>{const k=kA(),b=bu(i);sim.free=false;if(b<su-42&&sim.hold!==k){let m=-1,bd=1e9;M().T[i].xi.forEach((id,q)=>{const a=sim.ag[id];if(!a||!q||q===kS()||q===k||q===sim.hold)return;const d=Math.abs(U(i,a.x)-(b+su)/2);if(d<bd){bd=d;m=q}});if(m>=0)passTo(i,m)}
-        if(k>=0)pinK(i,k,au,av);pinK(i,kS(),su-wait,sv+sd*3)},till:()=>!sim.fl,max:1200},
+        if(k>=0)pinK(i,k,au,av);ready()},till:()=>!sim.fl,max:1200},
         ...(o.as!=null?[{on:()=>{const k=kA();if(k>=0&&sim.hold!==k){const a=A(i,k),p=xy(i,au,av);passTo(i,k,{x:lerp(a.x,p[0],.65),y:lerp(a.y,p[1],.65)})}},till:()=>!sim.fl&&(kA()<0||sim.hold===kA()),max:2200}]:[]));
-      if(o.as!=null)Q({on:()=>pinK(i,kS(),su,sv),till:()=>near(S0(),su,sv,kind==='one'?9:kind==='head'?4.5:5.5),max:1500},
-        {on:()=>{const p=xy(i,su,sv);passTo(i,kS(),{x:p[0],y:p[1],h:kind==='head'?3.6:kind==='one'&&Math.random()<.5?2.2:.1,sp:kind==='head'?19:21})},till:()=>!sim.fl,max:2200},
-        {on:()=>{if(sim.hold!==kS()){sim.hold=null;pinK(i,kS(),bu(i),bv(i),1.2)}},till:()=>dist(S0(),sim.b)<1.8,max:1500},
-        ...(kind==='head'?[]:[{on:()=>{sim.side=i;if(dist(S0(),sim.b)<1.9)grab(kS(),.5);pinK(i,kS(),su,sv,.95)},till:()=>near(S0(),su,sv,2.2),max:750}]));
-      else Q({on:()=>{if(sim.hold!==kS()&&sim.side===i)passTo(i,kS())},till:()=>!sim.fl,max:1900},{on:()=>{sim.side=i;pinK(i,kS(),su,sv)},till:()=>near(S0(),su,sv,2.5),max:1500});
+      if(o.as!=null)Q({on:()=>{ready()},till:ready,max:5200},
+        {on:()=>{if(kind==='one')sim.brk=j;const p=xy(i,kind==='one'?su-5:su,sv);passTo(i,kS(),{x:p[0],y:p[1],...(kind==='head'?{up:1.95,head:1}:{}),h:kind==='head'?3.2:kind==='one'&&Math.random()<.5?2.2:.1,sp:kind==='head'?19:21})},till:()=>!sim.fl,max:2200},
+        {on:()=>{if(sim.hold!==kS()){sim.hold=null;pinK(i,kS(),bu(i),bv(i),1.2)}},till:()=>dist(S0(),sim.b)<1.8,max:3200},
+        ...(kind==='head'?[]:[{on:()=>{sim.side=i;if(dist(S0(),sim.b)<1.9)grab(kS(),.5);pinK(i,kS(),su,sv,.95)},till:()=>near(S0(),su,sv,2.2),max:kind==='one'?2600:2200}]));
+      else Q({on:()=>{if(sim.hold!==kS()&&sim.side===i)passTo(i,kS())},till:()=>!sim.fl,max:1900},{on:()=>{sim.side=i;if(kind==='one')sim.brk=j},till:()=>{const a=S0();if(!a)return true;if(dist(a,sim.b)>1.8){sim.hold=null;pinK(i,kS(),bu(i),bv(i),1.1);return false}if(sim.hold!==kS())grab(kS(),.5);pinK(i,kS(),su,sv,.95);return near(a,su,sv,2.5)},max:5200});
     }
     // vuruş
     const gy=34+rnd(-3,3);
     Q({on:()=>{if(sim.cine)vis.slow=.55;const u0=bu(i),v0=bv(i),in_=g==='goal'||o.inn,far=kind==='fk'?2.4:kind==='head'?.8:rnd(.2,1.1);let u1,v1;
       if(in_){u1=106.8;v1=gy}else if(g==='save'){u1=103.4;v1=gy}else if(g==='post'){u1=105;v1=34+(gy>34?3.7:-3.7)}else if(g==='block'){u1=lerp(u0,105,.32);v1=lerp(v0,gy,.32)}else{u1=108.5;v1=34+(sv>34?-1:1)*rnd(5,9)}
-      const p=xy(i,u1,v1);sim.pin={};kickTo(p[0],p[1],{shot:1,sp:kind==='head'?21:31,h:far});const ks=S0();if(ks)ks.hit=.35;
+      const p=xy(i,u1,v1);sim.pin={};kickTo(p[0],p[1],{shot:1,sp:kind==='head'?21:31,h:far,z0:kind==='head'?1.9:0});const ks=S0();if(ks)ks.hit=.35;
       const kp=A(j,0);if(kp){pinK(j,0,FL-103.6,FW-(g==='save'?gy:in_?34+(gy-34)*.35:lerp(34,gy,.7)));if(g!=='block'){kp.dive=.9;kp.dv=(p[1]-kp.y)>0?1:-1;kp.vy+=kp.dv*(g==='save'?5:3)}}
       if(g==='block'){const d=nearest(j,{x:p[0],y:p[1]});if(d>=0)pinK(j,d,FL-u1,FW-v1)}},till:()=>!sim.fl,max:1100});
     const D=g==='goal'?2500:g==='var'?1500:sim_d(big);
@@ -227,7 +234,7 @@ function makeView(H){
       else{b.out=1;sim.side=j;sim.hold=null}}});
     if(vis.rep)return;
     if(g==='goal')Q(...kickoff(j));
-    else if(g==='var')Q(...monitor(i));
+    else if(g==='var')Q(...monitor(i,/ofsayt/.test(o.t)));
     else if(g==='miss')Q(...goalKick(j));
     else if(big)Q(cut(()=>{top();if(g==='save'){clear();sim.side=j;settle([j*20]);sim.hold=0;sim.hand=1}}),resume(j,g==='save'?0:undefined));
     else Q(resume(j,g==='save'?0:undefined));
@@ -235,7 +242,7 @@ function makeView(H){
   }
   const sim_d=big=>big?1500:1050;
   // Gol sevinci: golcü köşeye koşar, arkadaşları peşinden
-  function joy(i,k){sim.mode='stand';sim.pin={};if(sim.cine)sim.cine.at=[i,k];const v=bv(i)>34?63:5,a=[];pinK(i,k,99,v);M().T[i].xi.forEach((id,q)=>{const z=sim.ag[id];if(z&&q&&q!==k)a.push([dist(z,sim.b),q])});a.sort((x,y)=>x[0]-y[0]).slice(0,6).forEach(([,q],n)=>pinK(i,q,97-(n%3)*1.6,v+(v>34?-1:1)*(1.6+n*.8),.9))}
+  function joy(i,k){sim.mode='stand';sim.pin={};if(sim.cine)sim.cine.at=[i,k];{const z=A(i,k);if(z)z.cel=1}const v=bv(i)>34?63:5,a=[];pinK(i,k,99,v);M().T[i].xi.forEach((id,q)=>{const z=sim.ag[id];if(z&&q&&q!==k)a.push([dist(z,sim.b),q])});a.sort((x,y)=>x[0]-y[0]).slice(0,6).forEach(([,q],n)=>{A(i,q).cel=1;pinK(i,q,99-(n%3-1)*1.9,v+(v>34?-1:1)*(1.7+n*.75),1)})}
   // Ceza sahasında faul: hücumcu topla girer, savunmacı düşürür
   function foulScene(o){const i=o.s,j=1-i,v=34+rnd(-10,10),kv=()=>Math.max(1,idx(i,o.vic)),kf=()=>{const k=idx(j,o.f);return k>0?k:nearest(j,sim.b)};
     Q(own(i),cut(()=>{clear();sim.side=i;ball(i,83,v,0);const a=kv(),f=kf();sim.hold=a;settle([i*20+a,j*20+f]);put(i,a,82,v,105,34);put(j,f,FL-91,FW-lerp(v,34,.5),0,34);pinK(i,a,96,lerp(v,34,.25),.8);cine(i,'play')}),
@@ -244,25 +251,32 @@ function makeView(H){
   // Hakem figürü: u,v hücum yönünde saha konumu, look: baktığı açı
   const refMan=(u,v,look,card)=>({u,v,look,card,a:{vx:0,vy:0,v:0,ph:0,dive:0,fall:0,hit:0,k:0,id:-1,ref:1}});
   // VAR: hakem kenardaki monitöre gider
-  function monitor(i){return[cut(()=>{sim.mode='stand';sim.pin={};sim.fl=null;sim.hold=null;cine(i,'var');sim.cine.R=refMan(60,64.6,0);vis.slow=1}),{max:1900}]}
+  function monitor(i,off){return[cut(()=>{const rec=(sim.old||[]).slice();sim.mode='stand';sim.pin={};sim.fl=null;sim.hold=null;cine(i,'var');sim.cine.R=refMan(60,65.05,0);sim.cine.vr=rec;sim.cine.off=off;sim.cine.T=0;vis.slow=1}),{max:2400}]}
+  // Karar: hakem kameraya döner. sg: 'no' iptal, 'yes' gol
+  const signal=sg=>{const c=sim.cine;if(c?.R){c.R.look=Math.PI;c.R.sig=sg}};
   const man2=(u,v,look,kit,x={})=>({u,v,look,kit,...x,a:{vx:0,vy:0,v:0,ph:0,dive:0,fall:0,hit:0,k:5,id:-1,num:x.num}});
   // Sakatlık: oyuncu yerde, sağlık görevlisi başında
   function injScene(o){const i=o.s;let g=null;Q(cut(()=>{const u=clamp(bu(i),44,86),v=clamp(bv(i),14,54),p=xy(i,u,v);clear();sim.side=i;sim.hold=null;sim.mode='stand';ball(i,u-4,v+5);settle();
       g=sim.ag[o.id];const on=!!g;g??=sim.gone.find(a=>a.id===o.id);if(!g){g={id:o.id,x:0,y:0,vx:0,vy:0,f:0,ph:0,w:0,run:null,rt:1,slow:0,dive:0,fall:0,i,k:5,gk:false,vm:7};sim.gone.push(g)}
       if(on)sim.pin[i*20+g.k]=[p[0],p[1],0];Object.assign(g,{x:p[0],y:p[1],vx:0,vy:0,v:0,dive:0,fall:9,stay:9,f:dir(i)?Math.PI:0});
-      each((a,s,k)=>{const d=hyp(a.x-p[0],a.y-p[1]);if(a!==g&&d<5){a.x+=(a.x-p[0]||1)/(d||1)*(5.5-d);a.y+=(a.y-p[1]||1)/(d||1)*(5.5-d)}});
+      each((a,s,k)=>{const d=hyp(a.x-p[0],a.y-p[1]);const cu=U(i,a.x),cv_=Vv(i,a.y);if(a!==g&&cu>u-9&&cu<u+2&&Math.abs(cv_-v)<5){const q=xy(i,cu,clamp(v+(cv_>=v?1:-1)*rnd(6.5,9),1,67));a.x=q[0];a.y=q[1];a.vx=a.vy=0;return}if(a!==g&&d<5){a.x+=(a.x-p[0]||1)/(d||1)*(5.5-d);a.y+=(a.y-p[1]||1)/(d||1)*(5.5-d)}});
       cine(i,'inj');sim.cine.R={u,v};if(!on)sim.cine.G=g;else sim.cine.nm=o.id;const kt=['#f4f1e6','#d91e18'];sim.cine.X=[man2(u+.9,v+1.15,-2.2,kt,{num:'+'}),man2(u+1.3,v-1.3,2.4,kt,{num:'+',bag:1}),refMan(u+4.5,v+2.6,Math.PI)]}),{max:500},{say:o,d:2300,on:()=>{vis.flash=6}},{on:()=>{if(g){g.fall=.6;g.stay=.5}},max:350},cut(()=>{top();sim.pin={};sim.mode='play'}),resume())}
   // Oyuncu değişikliği: dördüncü hakem tabelayı kaldırır, çıkan ve giren kenarda karşılaşır
   function subScene(o){Q(cut(()=>{sim.mode='stand';sim.free=false;sim.pin={};cine(0,'sub');const kt=H.kit(o.s),n=id=>P[id].s;sim.cine.R={u:52,v:66.3};
-      sim.cine.X=[{...refMan(53.2,66.3,Math.PI),board:1},man2(52,64.7,1.15,P[o.out].g==='K'?H.gk(o.s):kt,{nm:'▼ '+n(o.out),nc:'#ff8a7e',num:''}),man2(52,68,-1.15,P[o.inn].g==='K'?H.gk(o.s):kt,{nm:'▲ '+n(o.inn),nc:'#7dff9b',num:''})]}),{say:o,d:1500})}
+      sim.cine.X=[{...refMan(53.2,66.3,Math.PI),board:1},man2(51.7,64.7,1.15,P[o.out].g==='K'?H.gk(o.s):kt,{nm:'▼ '+n(o.out),nc:'#ff8a7e',num:'',path:[[0,51.2,62.2],[700,51.7,64.9],[1150,51.7,64.9],[2300,51.5,69.6]]}),man2(52.3,68,-1.15,P[o.inn].g==='K'?H.gk(o.s):kt,{nm:'▲ '+n(o.inn),nc:'#7dff9b',num:'',path:[[0,52.3,68.4],[600,52.3,67],[1150,52.3,67],[2300,52.6,60.5]]})];sim.cine.T=0}),{say:o,d:1900})}
   // Taktik ekranından gelen değişiklikler: ilk dördü sahnede, kalanı yazıyla
   vis.subs=L=>{let n=0;for(const o of L)o.k==='sub'&&o.inn!=null&&n++<4?subScene(o):Q({say:o,d:900});if(n)Q(cut(()=>{top();sim.mode='play'}),resume())};
+  // Faul: suçlu topu taşıyana koşar ve düşürür. Kırmızı görenin kaydı kadrodan çıkmış olabilir
+  function foulMid(s,id){const i=1-s,C=()=>{const k=idx(s,id);return sim.ag[id]||sim.gone.find(a=>a.id===id)||(k<0?A(s,nearest(s,sim.b)):null)};sync();{const g=sim.gone.find(a=>a.id===id);if(g)g.stay=99}
+    const go=()=>{const c=C();if(!c)return true;if(sim.gone.includes(c))c.to=sim.b;else sim.pin[s*20+c.k]=[sim.b.x,sim.b.y,1.12];return dist(c,sim.b)<1.7};
+    Q(own(i),{on:()=>{sim.free=false;sim.chg=null;const h=A(i,sim.hold);if(h)h.slow=3;go()},till:go,max:2600},
+      {on:()=>{const h=A(i,sim.hold),c=C();sim.mode='stand';sim.b.set=1;sim.pin={};if(h)h.fall=2.6;if(c){c.to=null;if(sim.gone.includes(c))c.stay=9;tag(c,'Faul')}talk('Sert müdahale! Hakem düdüğü çaldı.',s)},max:800})}
   // Kart: hakem oyuncunun karşısında kartı kaldırır
-  function cardScene(o,wait){const i=1-o.s;let g=null;if(!wait)Q(own(i));Q(cut(()=>{const u=clamp(bu(i),46,88),v=clamp(bv(i),14,54);clear();sim.side=i;sim.hold=null;sim.mode='stand';ball(i,u-1,v+3.4);settle();
-      g=sim.gone.find(a=>a.id===o.id);if(!g){const p=xy(i,u,v);g={id:o.id,x:p[0],y:p[1],vx:0,vy:0,f:0,ph:0,w:0,run:null,rt:1,slow:0,dive:0,fall:0,i:o.s,k:5,gk:false,vm:7};sim.gone.push(g)}
+  function cardScene(o,wait){const i=1-o.s,ye=o.k==='yellow';let g=null;if(!wait)foulMid(o.s,o.id);Q(cut(()=>{const u=clamp(bu(i),46,88),v=clamp(bv(i),14,54);clear();sim.side=i;sim.hold=null;sim.mode='stand';ball(i,u-1,v+3.4);settle();
+      g=sim.gone.find(a=>a.id===o.id)||sim.ag[o.id];const on=!!g&&!sim.gone.includes(g);if(!g){const p=xy(i,u,v);g={id:o.id,x:p[0],y:p[1],vx:0,vy:0,f:0,ph:0,w:0,run:null,rt:1,slow:0,dive:0,fall:0,i:o.s,k:5,gk:false,vm:7};sim.gone.push(g)}
       const p=xy(i,u,v),q=xy(i,u+3,v-.9);Object.assign(g,{x:p[0],y:p[1],vx:0,vy:0,v:0,fall:0,dive:0,stay:9,f:Math.atan2(q[1]-p[1],q[0]-p[0])});
-      each((a,s,k)=>{const d=hyp(a.x-p[0],a.y-p[1]);if(d<4){a.x+=(a.x-p[0]||1)/(d||1)*(4.5-d);a.y+=(a.y-p[1]||1)/(d||1)*(4.5-d)}});
-      cine(i,'card');sim.cine.R=refMan(u+3,v-.9,Math.PI,'#e3170a');sim.cine.G=g}),{max:650},{say:o,d:2300,goal:5,on:()=>{if(g)g.stay=1.2}},cut(()=>{top();sim.mode='play'}),resume(i))}
+      if(on)sim.pin[o.s*20+g.k]=[p[0],p[1],0];each((a,s,k)=>{const d=hyp(a.x-p[0],a.y-p[1]);const cu=U(i,a.x),cv_=Vv(i,a.y);if(a!==g&&cu>u-12&&cu<u+3.5&&Math.abs(cv_-v)<5.5){const q=xy(i,cu,clamp(v+(cv_>=v?1:-1)*rnd(7,10),1,67));a.x=q[0];a.y=q[1];a.vx=a.vy=0;return}if(a!==g&&d<4){a.x+=(a.x-p[0]||1)/(d||1)*(4.5-d);a.y+=(a.y-p[1]||1)/(d||1)*(4.5-d)}});
+      cine(i,'card');sim.cine.R=refMan(u+3,v-.9,Math.PI,ye?'#ffd21c':'#e3170a');if(on)sim.cine.nm=o.id;else sim.cine.G=g}),{max:ye?350:650},{say:o,d:ye?1500:2300,goal:ye?0:5,on:()=>{if(g&&sim.cine?.G===g)g.stay=1.2}},cut(()=>{top();sim.pin={};sim.mode='play';const q=nearest(i,sim.b);if(q>0)put(i,q,bu(i)-1,bv(i),105,34)}),resume(i,'n'))}
   /* Penaltı: önce diziliş, köşeler seçilince vuruş */
   const ZV=[31.3,34,36.7];
   function penSetup(){const w=M().pw,i=w.s,j=1-i,k=Math.max(1,idx(i,w.sh));
@@ -281,12 +295,14 @@ function makeView(H){
       else if(o.vic!=null){if(!box)foulScene(o);box=true;Q({say:o,d:o.k==='var'?1300:1700,goal:o.k==='var'?2:4});if(o.k==='var')Q(...monitor(o.s))}
       else if(o.k==='pkw')Q({say:o,d:500});
       else if(o.sh!=null)shotScene(o);
-      else if(o.k==='goal')Q(cut(()=>{cine(o.s,'play');ball(o.s,104,34,1);sim.b.out=1;const k=nearest(o.s,sim.b);if(k>0)put(o.s,k,96,36,105,34)}),{say:o,d:2300,goal:1,on:()=>joy(o.s,nearest(o.s,sim.b))},...kickoff(1-o.s));
-      else if(o.k==='var')Q({say:o,d:900,goal:2,on:()=>{sim.free=false;sim.mode='stand'}},...monitor(o.s));
-      else if(o.k==='varno')Q({say:o,d:1900,goal:/sarı/.test(o.t)?0:3,on:()=>{sim.free=false;sim.mode='stand'}},...(/sarı/.test(o.t)?[resume(1-o.s)]:goalKick(1-o.s)));
+      else if(o.k==='goal'){ // VAR onayı: hakem golü gösterir, sonra golcünün sevinci
+        const kg=()=>{const k=o.rp?idx(o.s,o.rp.sh):-1;return k>0?k:nearest(o.s,sim.b)};
+        Q({say:o,d:900,goal:1,on:()=>signal('yes')},cut(()=>{top();clear();cine(o.s,'play');sim.side=o.s;ball(o.s,105.8,34.6,1);settle();sim.b.out=1;const k=kg();put(o.s,k,97,40,105,60);joy(o.s,k)}),{d:2300,goal:1,fs:o.s},...kickoff(1-o.s))}
+      else if(o.k==='var'){const r=ev.find(x=>x.k==='red'&&x.s===o.s);foulMid(o.s,r?r.id:one(M().T[o.s].xi.filter((x,k)=>x!=null&&k)));Q({say:o,d:900,goal:2,on:()=>{sim.free=false;sim.mode='stand'}},...monitor(o.s))}
+      else if(o.k==='varno')Q({say:o,d:1900,goal:/sarı/.test(o.t)?0:3,on:()=>{sim.free=false;sim.mode='stand';signal('no')}},...(/sarı/.test(o.t)?[resume(1-o.s,'n')]:goalKick(1-o.s)));
       else if(o.k==='yellow'&&(box||M().pw))Q({say:o,d:900});
       else if(o.k==='red')cardScene(o,ev.some(x=>x.k==='var'));
-      else if(o.k==='yellow')Q(own(1-o.s),{on:()=>{sim.chg=null;const k=idx(o.s,o.id),h=A(1-o.s,sim.hold);if(k>0){sim.pin[o.s*20+k]=[sim.b.x,sim.b.y,1.1]}if(h)h.slow=1},till:()=>{const k=idx(o.s,o.id);return k<1||dist(A(o.s,k),sim.b)<1.8},max:900},{say:o,d:1100,on:()=>{sim.free=false;const h=A(1-o.s,sim.hold);if(h)h.fall=1.3;sim.mode='stand';sim.b.set=1;const k=idx(o.s,o.id),b=sim.b;if(k>0)sim.pin[o.s*20+k]=[b.x+1.6,b.y+1,1]}},resume(1-o.s));
+      else if(o.k==='yellow'){if((o.id*7+M().n)%5<3)cardScene(o);else{foulMid(o.s,o.id);Q({say:o,d:900,on:()=>{sim.free=false}},resume(1-o.s,'n'))}}
       else if(o.k==='inj'||o.k==='out5')injScene(o);
       else if(o.k==='sub'&&o.inn!=null){subScene(o);if(ev[ev.indexOf(o)+1]?.k!=='sub')Q(cut(()=>{top();sim.mode='play'}),resume())}
       else if(o.k==='info'){Q({say:o,d:1000,on:()=>{sim.free=false}});if(M().p<=4&&!/PENALTILAR/.test(o.t))Q(...kickoff(M().m<2?0:M().p%2?0:1,M().p%2?0:1))}
@@ -294,7 +310,7 @@ function makeView(H){
       else Q({say:o,d:900});
     }
     const f=M().T.map(s=>s.foul);
-    if(!any&&vis.fouls)[0,1].forEach(s=>{if(f[s]>vis.fouls[s]&&Math.random()<.7)Q(own(1-s),{on:()=>{sim.mode='stand';sim.b.set=1;const h=A(1-s,sim.hold);if(h){h.slow=1.2;h.fall=.8}const q=nearest(s,sim.b);if(q>=0)A(s,q).slow=.9},max:620},resume(1-s))});
+    if(!any&&vis.fouls)[0,1].forEach(s=>{if(f[s]>vis.fouls[s]&&Math.random()<.7)Q(own(1-s),{on:()=>{sim.mode='stand';sim.b.set=1;const h=A(1-s,sim.hold);if(h){h.slow=1.2;h.fall=.8}const q=nearest(s,sim.b);if(q>=0)A(s,q).slow=.9},max:620},resume(1-s,'n'))});
     vis.fouls=f;
   }
   vis.adv=dt=>{ // dt: ms, hız çarpanı dahil
@@ -302,8 +318,8 @@ function makeView(H){
     if(vis.rep&&!c&&!vis.q.length){vis.over=true;return}
     if(!c&&!vis.q.length){
       if(M().pw){if(vis.pw!==M().n){vis.pw=M().n;penSetup()}else{const ev=H.pen();if(ev)plan(ev)}}
-      else{vis.mt+=dt;if(vis.mt>=MINUTE){vis.mt=0;if(H.gate())return;if(!vis.q.length){const ev=H.minute();sim.want=M().poss!==sim.side?(sim.want===M().poss||Math.random()<.42?M().poss:null):null;plan(ev)}}}}
-    if(!vis.cur&&vis.q.length){c=vis.cur=vis.q.shift();c.t=c.t0||0;vis.flash=c.goal||0;if(c.on)c.on();vis.fs=c.say?.s;if(c.say)H.show(c.say)}
+      else{vis.mt+=dt;if(vis.mt>=MINUTE){vis.mt=0;if(H.gate())return;if(!vis.q.length){const ev=H.minute();{const w=M().poss,ps=sim.pos,a=M().T[w].pos,e=M().T[1-w].pos,few=ps[w]/(ps[0]+ps[1]+.01)<a/(a+e+.01);sim.want=w!==sim.side?(sim.want===w||Math.random()<(few?.62:.16)?w:null):null}plan(ev)}}}}
+    if(!vis.cur&&vis.q.length){c=vis.cur=vis.q.shift();c.t=c.t0||0;vis.flash=c.goal||0;if(c.on)c.on();vis.fs=c.fs??c.say?.s;if(c.say)H.show(c.say)}
     c=vis.cur;
     if(c&&c.fade){const L=300;c.t+=dt;if(!c.done&&c.t>=L/2){c.done=1;sync();c.fade();sim.jump=1}vis.dark=c.t>=L?0:1-Math.abs(c.t/L*2-1);if(c.t>=L)vis.cur=null;if(!c.done)return;dt=Math.min(dt,40)}
     let left=dt/1000*TS;while(left>0){const s=Math.min(.035,left);tick(s);left-=s}
@@ -347,14 +363,16 @@ function makeView(H){
   function stand(){const c=document.createElement('canvas');c.width=900;c.height=150;const g=c.getContext('2d');g.fillStyle='#2b2716';g.fillRect(0,0,900,150);const cr=['#d91e18','#f3ead0','#ffd21c','#1f5fd0','#6b6440','#8a8258','#4b4630'];let h=9;const rn=()=>(h=(h*16807)%2147483647)/2147483647;for(let y=8;y<150;y+=10)for(let x=5;x<900;x+=9){const X=x+rn()*3,Y=y+rn()*3;g.fillStyle=cr[rn()*7|0];g.fillRect(X-3,Y+2,7,7);g.fillStyle='#d9b48c';g.beginPath();g.arc(X,Y,2.4,0,7);g.fill()}return c}
   function paintCine(g,w,h,dt){
     const ci=sim.cine,i=ci.i,b=sim.b,wide=ci.kind==='corner',pen=ci.kind==='pen';let bU=clamp(bu(i),40,105),bV=bv(i);
-    if(ci.at){const a=A(...ci.at);if(a){bU=clamp(U(i,a.x),60,100);bV=Vv(i,a.y)}}
+    if(ci.at){const a=A(...ci.at);if(a){bU=clamp(U(i,a.x),40,102);bV=Vv(i,a.y)}}
+    if(ci.T!=null)ci.T+=dt;for(const e of ci.X||[])if(e.path){const q=e.path,t=ci.T;let n=0;while(n<q.length-2&&t>q[n+1][0])n++;const a=q[n],b=q[n+1],f=clamp((t-a[0])/(b[0]-a[0]),0,1),mv=(a[1]!==b[1]||a[2]!==b[2])&&f<1;e.u=lerp(a[1],b[1],f);e.v=lerp(a[2],b[2],f);e.a.v=mv?5:0;if(mv){e.a.ph+=dt*.0095;e.look=Math.atan2(b[2]-a[2],b[1]-a[1])}else e.look=e.v<66?1.35:-1.35}
     const Rf=ci.R,W=Rf?(ci.kind==='inj'?{u:Rf.u-6.8,v:Rf.v-1.6,h:2.9,tu:Rf.u,tv:Rf.v,th:.55,f:1.35}:ci.kind==='sub'?{u:Rf.u-7.6,v:Rf.v-.7,h:2.1,tu:Rf.u,tv:Rf.v,th:1.2,f:1.4}:ci.kind==='card'?{u:Rf.u-9.5,v:34+(Rf.v-34)*.93,h:2.5,tu:Rf.u,tv:Rf.v+.5,th:1.15,f:1.5}:{u:Rf.u-7,v:Rf.v-2.6,h:2.3,tu:Rf.u+1,tv:Rf.v+.1,th:1.15,f:1.45}):pen&&!ci.at?{u:80.5,v:34.6,h:3.1,tu:105,tv:34,th:.7,f:1.85}:ci.kind==='fk'&&!ci.at?{u:Math.min(74,bU-9),v:34+(bV-34)*1.25,h:3.6,tu:105,tv:34+(bV-34)*.12,th:.5,f:1.3}:{u:Math.min(bU-15,wide?78:80),v:34+(bV-34)*(wide?.2:.62),h:wide?8:6.2,tu:lerp(bU,104,.55),tv:lerp(bV,34,wide?.75:.45),th:.6,f:wide?1.05:1.12};
-    const c=ci.c??={...W},e=1-Math.exp(-dt/320);for(const k in W)c[k]=lerp(c[k],W[k],e);
+    if(ci.at&&A(...ci.at)){const z=bV>34?1:-1;Object.assign(W,{u:bU-9.5,v:bV-z*2,h:3.1,tu:bU+2,tv:bV-z*1.5,th:1.35,f:1.3})}
+    const c=ci.c??={...W},e=1-Math.exp(-dt/(ci.at?170:320));for(const k in W)c[k]=lerp(c[k],W[k],e);
     let du=c.tu-c.u,dv=c.tv-c.v,dh=c.th-c.h;const n=hyp(du,dv,dh);du/=n;dv/=n;dh/=n;const hh=hyp(du,dv),ru=-dv/hh,rv=du/hh,FF=w*c.f;
     const cm=(u,v,z)=>{const a=u-c.u,e=v-c.v,q=z-c.h;return[a*ru+e*rv,-(a*du+e*dv)*dh/hh+q*hh,a*du+e*dv+q*dh]};
     const sc=p=>[w/2+p[0]*FF/p[2],h*.46-p[1]*FF/p[2],FF/p[2]],pr=(u,v,z=0)=>{const p=cm(u,v,z);return p[2]<.6?null:sc(p)};
     const poly=pts=>{const o=[],q=pts.map(p=>cm(...p));q.forEach((a,k)=>{const b=q[(k+1)%q.length];if(a[2]>=.6)o.push(sc(a));if((a[2]>=.6)!==(b[2]>=.6)){const t=(.6-a[2])/(b[2]-a[2]);o.push(sc([lerp(a[0],b[0],t),lerp(a[1],b[1],t),.6]))}});if(o.length<3)return;g.beginPath();o.forEach((p,k)=>k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()};
-    const seg=(a,b,m=.12)=>{let p=cm(...a),q=cm(...b);if(p[2]<.6&&q[2]<.6)return;if(p[2]<.6)[p,q]=[q,p];if(q[2]<.6){const t=(.6-q[2])/(p[2]-q[2]);q=[0,1,2].map(k=>lerp(q[k],p[k],t))}const s=sc(p),t=sc(q);g.lineWidth=Math.max(1,m*(s[2]+t[2])/2);g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(t[0],t[1]);g.stroke()};
+    const seg=(a,b,m=.12)=>{let p=cm(...a),q=cm(...b);if(p[2]<.6&&q[2]<.6)return;if(p[2]<.6)[p,q]=[q,p];if(q[2]<.6){const t=(.6-q[2])/(p[2]-q[2]);q=[0,1,2].map(k=>lerp(q[k],p[k],t))}const s=sc(p),t=sc(q);g.lineWidth=clamp(m*(s[2]+t[2])/2,1,h*.035);g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(t[0],t[1]);g.stroke()};
     const G=(u,v)=>[u,v,0],curve=(cu,cv,r,a,b)=>{for(let k=0;k<14;k++){const x=lerp(a,b,k/14),y=lerp(a,b,(k+1)/14);seg(G(cu+Math.cos(x)*r,cv+Math.sin(x)*r),G(cu+Math.cos(y)*r,cv+Math.sin(y)*r))}};
     g.fillStyle='#17140a';g.fillRect(0,0,w,h);crowd??=stand();
     const L=pr(113,-40,9.5),R_=pr(113,108,.8);if(L&&R_)g.drawImage(crowd,L[0],L[1],R_[0]-L[0],R_[1]-L[1]);
@@ -367,23 +385,29 @@ function makeView(H){
     g.strokeStyle='#fff';g.lineCap='round';seg([105,a0,0],[105,a0,H_],.14);seg([105,a1,0],[105,a1,H_],.14);seg([105,a0,H_],[105,a1,H_],.14);
     const L2=[];each((a,s,k)=>{const p=cm(U(i,a.x),Vv(i,a.y),0);if(p[2]>1.4)L2.push([p[2],a,s,k])});const bp=cm(bu(i),bv(i),0);if(bp[2]>.8)L2.push([bp[2]-.3]);if(ci.G){const a=ci.G,p=cm(U(i,a.x),Vv(i,a.y),0);if(p[2]>1)L2.push([p[2],a,a.i,-1])}for(const e of ci.X||[])L2.push([cm(e.u,e.v,0)[2],null,e]);if(Rf&&Rf.a){const p=cm(Rf.u,Rf.v,0);L2.push([p[2],null,Rf])}L2.sort((x,y)=>y[0]-x[0]);
     if(Rf&&ci.kind==='var'){ // monitör
-      const mu=Rf.u+1.5,mv=Rf.v,b4=(c,a,b,x,y)=>{g.fillStyle=c;poly([[mu,mv+a,x],[mu,mv+b,x],[mu,mv+b,y],[mu,mv+a,y]])};b4('#0c0b08',-.12,.12,0,1);b4('#0c0b08',-1.15,1.15,.95,2.25);b4('#2c9756',-1.03,1.03,1.05,2.15);
-      g.strokeStyle='#ffffffb0';seg([mu,mv-.6,1.05],[mu,mv-.6,2.15],.03);seg([mu,mv+.55,1.45],[mu,mv+1.03,1.45],.03);seg([mu,mv+.55,1.45],[mu,mv+.55,2.15],.03);const q=pr(mu,mv,2.02);if(q){g.fillStyle='#ffd21c';g.font=`800 ${q[2]*.3}px "Barlow Condensed",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('VAR',pr(mu,mv-.82,1.95)[0],pr(mu,mv-.82,1.95)[1])}}
+      const mu=Rf.u+1.5,mv=Rf.v-.62,b4=(c,a,b,x,y)=>{g.fillStyle=c;poly([[mu,mv+a,x],[mu,mv+b,x],[mu,mv+b,y],[mu,mv+a,y]])};b4('#0c0b08',-.12,.12,0,1);b4('#0c0b08',-1.15,1.15,.95,2.25);b4('#2c9756',-1.03,1.03,1.05,2.15);
+      // ekranda pozisyonun kendisi ağır çekimde döner
+      const vr=ci.vr||[],sx=(x,y)=>pr(mu,mv-1.03+2.06*x,2.15-1.1*y),W_=46,H_2=24.5,PV=v=>(v-34)/W_+.5,PU=u=>(105.8-u)/H_2,ln=(u0,v0,u1,v1,w=1.2)=>{const a=sx(clamp(PV(v0),0,1),clamp(PU(u0),0,1)),b=sx(clamp(PV(v1),0,1),clamp(PU(u1),0,1));if(a&&b){g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}};
+      g.strokeStyle='#ffffffc0';ln(105,11,105,57);ln(88.5,13.84,88.5,54.16);ln(88.5,13.84,105,13.84);ln(88.5,54.16,105,54.16);ln(99.5,24.84,99.5,43.16);ln(99.5,24.84,105,24.84);ln(99.5,43.16,105,43.16);g.strokeStyle='#fff';ln(105,30.34,105,37.66,3);
+      if(vr.length){const n=Math.min(vr.length-1,Math.floor(((ci.T||0)%2600)/2600*vr.length*1.12)),f=vr[n],dot_=(x,y,c,r,st)=>{const u=U(i,x),v=Vv(i,y),a=PV(v),b=PU(u);if(a<.02||a>.98||b<-.02||b>.97)return;const q=sx(a,Math.max(.01,b));if(!q)return;g.fillStyle=c;g.strokeStyle=st;g.lineWidth=.8;g.beginPath();g.arc(q[0],q[1],q[2]*r,0,7);g.fill();g.stroke()};
+        for(const [x,y,t] of f[2])dot_(x,y,H.kit(t)[0],.045,'#111');dot_(f[0],f[1],'#fff',.028,'#111');
+        if(ci.off){const u=f[2].filter(p=>p[2]!==i).map(p=>U(i,p[0])).sort((a,b)=>b-a)[1];if(u>82){g.strokeStyle='#ffd21c';ln(u,11,u,57,2)}}}
+      const q=pr(mu,mv,2.02);if(q){g.fillStyle='#ffd21c';g.font=`800 ${q[2]*.24}px "Barlow Condensed",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('VAR',pr(mu,mv-.84,1.17)[0],pr(mu,mv-.84,1.17)[1])}}
     for(const [z,a,s,k] of L2){
-      if(s&&s.a){const q=pr(s.u,s.v),c=Math.cos(s.look),n=Math.sin(s.look);fig(g,q[0],q[1],q[2],s.a,c*ru+n*rv,(c*du+n*dv)/hh,s.kit||['#1a1a1a','#111'],1);if(s.bag){const r=q[2],x=q[0]+.3*r,y=q[1]-.34*r;g.fillStyle='#d91e18';g.fillRect(x,y,.42*r,.3*r);g.fillStyle='#fff';g.fillRect(x+.17*r,y+.05*r,.08*r,.2*r);g.fillRect(x+.11*r,y+.11*r,.2*r,.08*r)}if(s.board){const r=q[2],x=q[0],y=q[1]-2.62*r;g.strokeStyle='#dcae82';g.lineCap='round';g.lineWidth=.09*r;g.beginPath();g.moveTo(x-.24*r,q[1]-1.42*r);g.lineTo(x-.3*r,y+.5*r);g.moveTo(x+.24*r,q[1]-1.42*r);g.lineTo(x+.3*r,y+.5*r);g.stroke();g.fillStyle='#0c0b08';g.fillRect(x-.62*r,y,1.24*r,.56*r);const tri=(X,c,d)=>{g.fillStyle=c;g.beginPath();g.moveTo(X-.17*r,y+(d?.42:.14)*r);g.lineTo(X+.17*r,y+(d?.42:.14)*r);g.lineTo(X,y+(d?.12:.44)*r);g.closePath();g.fill()};tri(x-.3*r,'#ff4a3d',0);tri(x+.3*r,'#3ddc6a',1)}if(s.nm){g.font='700 17px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0a2b15';const x=clamp(q[0],50,w-50),y=q[1]+q[2]*.3;g.strokeText(s.nm,x,y);g.fillStyle=s.nc;g.fillText(s.nm,x,y)}if(s.card){const r=q[2];g.lineCap='round';g.strokeStyle='#1a1a1a';g.lineWidth=.13*r;g.beginPath();g.moveTo(q[0]-.22*r,q[1]-1.45*r);g.lineTo(q[0]-.36*r,q[1]-1.8*r);g.stroke();g.strokeStyle='#dcae82';g.lineWidth=.09*r;g.beginPath();g.moveTo(q[0]-.36*r,q[1]-1.8*r);g.lineTo(q[0]-.33*r,q[1]-2.08*r);g.stroke();g.fillStyle=s.card;g.strokeStyle='#fff';g.lineWidth=Math.max(1,.02*r);g.beginPath();g.rect(q[0]-.43*r,q[1]-2.4*r,.2*r,.3*r);g.fill();g.stroke()}continue}
+      if(s&&s.a){const q=pr(s.u,s.v),c=Math.cos(s.look),n=Math.sin(s.look);fig(g,q[0],q[1],q[2],s.a,c*ru+n*rv,(c*du+n*dv)/hh,s.kit||['#1a1a1a','#111'],1);if(s.sig){const r=q[2],x=q[0],y=q[1],L=s.sig==='no'?[x+.24*r,y-1.42*r,x+.34*r,y-2.25*r]:[x+.24*r,y-1.42*r,x+1.05*r,y-1.5*r];g.lineCap='round';g.strokeStyle='#1a1a1a';g.lineWidth=.14*r;g.beginPath();g.moveTo(L[0],L[1]);g.lineTo(L[2],L[3]);g.stroke();g.fillStyle='#dcae82';g.beginPath();g.arc(L[2],L[3],.075*r,0,7);g.fill()}if(s.bag){const r=q[2],x=q[0]+.3*r,y=q[1]-.34*r;g.fillStyle='#d91e18';g.fillRect(x,y,.42*r,.3*r);g.fillStyle='#fff';g.fillRect(x+.17*r,y+.05*r,.08*r,.2*r);g.fillRect(x+.11*r,y+.11*r,.2*r,.08*r)}if(s.board){const r=q[2],x=q[0],y=q[1]-2.62*r;g.strokeStyle='#dcae82';g.lineCap='round';g.lineWidth=.09*r;g.beginPath();g.moveTo(x-.24*r,q[1]-1.42*r);g.lineTo(x-.3*r,y+.5*r);g.moveTo(x+.24*r,q[1]-1.42*r);g.lineTo(x+.3*r,y+.5*r);g.stroke();g.fillStyle='#0c0b08';g.fillRect(x-.62*r,y,1.24*r,.56*r);const tri=(X,c,d)=>{g.fillStyle=c;g.beginPath();g.moveTo(X-.17*r,y+(d?.42:.14)*r);g.lineTo(X+.17*r,y+(d?.42:.14)*r);g.lineTo(X,y+(d?.12:.44)*r);g.closePath();g.fill()};tri(x-.3*r,'#ff4a3d',0);tri(x+.3*r,'#3ddc6a',1)}if(s.nm){g.font='700 17px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0a2b15';const x=clamp(q[0],50,w-50),y=q[1]+q[2]*.3;g.strokeText(s.nm,x,y);g.fillStyle=s.nc;g.fillText(s.nm,x,y)}if(s.card){const r=q[2];g.lineCap='round';g.strokeStyle='#1a1a1a';g.lineWidth=.13*r;g.beginPath();g.moveTo(q[0]-.22*r,q[1]-1.45*r);g.lineTo(q[0]-.36*r,q[1]-1.8*r);g.stroke();g.strokeStyle='#dcae82';g.lineWidth=.09*r;g.beginPath();g.moveTo(q[0]-.36*r,q[1]-1.8*r);g.lineTo(q[0]-.33*r,q[1]-2.08*r);g.stroke();g.fillStyle=s.card;g.strokeStyle='#fff';g.lineWidth=Math.max(1,.02*r);g.beginPath();g.rect(q[0]-.43*r,q[1]-2.4*r,.2*r,.3*r);g.fill();g.stroke()}continue}
       if(!a){const q=sc(bp),t=pr(bu(i),bv(i),b.z+.14),r=Math.max(2.4,.145*q[2]);g.fillStyle='#0006';g.beginPath();g.ellipse(q[0],q[1],r*1.1,r*.4,0,0,7);g.fill();g.fillStyle='#fff';g.strokeStyle='#222';g.lineWidth=Math.max(.6,r*.12);g.beginPath();g.arc(t[0],t[1],r,0,7);g.fill();g.stroke();g.fillStyle='#222';g.beginPath();g.arc(t[0]+Math.cos((b.x+b.y)*2)*r*.4,t[1]+Math.sin((b.x+b.y)*2)*r*.4,r*.3,0,7);g.fill();continue}
       const q=sc(cm(U(i,a.x),Vv(i,a.y),0)),an=dir(i)?a.f+Math.PI:a.f,fu=Math.cos(an),fv=Math.sin(an);fig(g,q[0],q[1],q[2],a,fu*ru+fv*rv,(fu*du+fv*dv)/hh,a.gk?H.gk(s):H.kit(s),dir(i)?-1:1);
-      if(k===-1||ci.nm===a.id||(sim.hold===k&&sim.side===s&&!sim.fl)||(pen&&M().pw&&(a.id===M().pw.sh||(k===0&&s!==i)))){g.font='700 15px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle='#0a2b15';const x=clamp(q[0],40,w-40),y=Math.max(h*.09,q[1]-q[2]*2.05-8);g.strokeText(P[a.id].s,x,y);g.fillStyle='#fff';g.fillText(P[a.id].s,x,y)}}
+      if(k===-1||ci.nm===a.id||(sim.hold===k&&sim.side===s&&!sim.fl)||(pen&&M().pw&&(a.id===M().pw.sh||(k===0&&s!==i)))){g.font='700 15px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle='#0a2b15';const x=clamp(q[0],40,w-40),y=Math.max(h*.09,q[1]-q[2]*(a.fall>.3?.75:2.05)-8);g.strokeText(P[a.id].s,x,y);g.fillStyle='#fff';g.fillText(P[a.id].s,x,y)}}
     g.fillStyle='#0d0b04';g.fillRect(0,0,w,h*.045);g.fillRect(0,h*.955,w,h*.05)}
   // Ayakta oyuncu: sd ekranda sağa/sola bakış, aw kameradan uzağa bakış, s: piksel/metre
   function fig(g,x,y,s,a,sd,aw,k,mir){
     const sp=Math.min(1,(a.v||0)/5.5),sw=Math.sin(a.ph)*sp,cw=Math.cos(a.ph)*sp,di=a.dive>0?Math.sin(Math.min(1,(.95-a.dive)/.45)*Math.PI/2):0,fa=a.fall>0?Math.min(1,a.fall*3):0;a.hit=Math.max(0,(a.hit||0)-.016);
     g.fillStyle='#00000045';g.beginPath();g.ellipse(x,y,s*(.42+di*.5+fa*.5),s*.13,0,0,7);g.fill();
-    g.save();g.translate(x,y-di*s*.25);if(di)g.rotate(a.dv*mir*di*1.2);else if(fa)g.rotate((sd>=0?1:-1)*fa*1.42);
+    const cel=a.cel&&(a.v||0)<2.4,ju=a.jump>0?Math.sin(Math.min(1,a.jump/.6)*Math.PI)*.55:cel?Math.abs(Math.sin(sim.t*5.2+a.w))*.3:0;g.save();g.translate(x,y-di*s*.25-ju*s);if(di)g.rotate(a.dv*mir*di*1.2);else if(fa)g.rotate((sd>=0?1:-1)*fa*1.42);
     const X=v=>v*s,Y=v=>-v*s,w=1-Math.abs(sd)*.35,ln=sd*sp*.13,skin='#dcae82';g.lineCap='round';g.lineJoin='round';
     const limb=(pts,c,lw)=>{g.strokeStyle=c;g.lineWidth=lw*s;g.beginPath();pts.forEach((p,n)=>n?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke()};
     const legs=[-1,1].map(L=>{let st=sw*L*.48,lift=Math.max(0,cw*L)*.3;if(a.hit>0&&L===1){st=.55;lift=.3}const hx=L*.1*w,fx=hx+st*sd+(1-Math.abs(sd))*st*.08,fy=.07+lift*(st<0||a.hit>0?1:.6),kx=(hx+fx)/2+sd*.1*(sp+.15),ky=.5+lift*.45;return{L,hx,kx,ky,fx,fy}});
-    const arm=(L,front)=>{const st=-sw*L*.4,ax=ln+L*.24*w,ex=ax+L*.07*w+st*sd*.5,hx=ax+L*.1*w+st*sd+sd*.12,up=di?1.95:a.gk?1.12:1.02+Math.abs(st)*.35;limb([[ax,1.45],di?[ax,1.7]:[ex,1.2]],k[0],.13);limb([di?[ax,1.7]:[ex,1.2],di?[ax+.02,up+.2]:[hx,up]],a.gk?'#f4f4f4':skin,.085)};
+    const arm=(L,front)=>{const st=-sw*L*.4,ax=ln+L*.24*w,ex=ax+L*.07*w+st*sd*.5,hx=ax+L*.1*w+st*sd+sd*.12,up=di||a.cel?1.98:a.gk?1.12:1.02+Math.abs(st)*.35;const U_=di||a.cel;limb([[ax,1.45],U_?[ax+L*.05,1.7]:[ex,1.2]],k[0],.13);limb([U_?[ax+L*.05,1.7]:[ex,1.2],U_?[ax+(a.cel?L*.12:.02),up+.2]:[hx,up]],a.gk?'#f4f4f4':skin,.085)};
     arm(sd>=0?-1:1);
     for(const l of legs){limb([[l.hx,.88],[l.kx,l.ky]],skin,.15);limb([[l.kx,l.ky-.04],[l.fx,l.fy+.06]],k[0],.12);limb([[l.fx-.01,l.fy],[l.fx+(sd||.02)*.15,l.fy-.01]],'#17140a',.085)}
     g.fillStyle=k[1]==='#fff'?'#f6f3e6':'#26231a';g.beginPath();g.moveTo(X(-.19*w),Y(1));g.lineTo(X(.19*w),Y(1));for(const l of [legs[1],legs[0]]){g.lineTo(X(lerp(l.hx,l.kx,.55)+.1),Y(.68));g.lineTo(X(lerp(l.hx,l.kx,.55)-.09),Y(.68))}g.closePath();g.fill();
