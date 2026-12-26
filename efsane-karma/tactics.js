@@ -26,7 +26,7 @@ ST:[['Avcı golcü',[.05,-.05,0],{1:3,0:1},[1.5,.6],'Gol bölgesinde bekler.'],[
 const RG={GK:'GK',CB:'CB',LB:'FB',RB:'FB',DM:'DM',CM:'CM',AM:'AM',LM:'WM',RM:'WM',LW:'WM',RW:'WM',ST:'ST'};
 const RB0={};
 const wavg=(p,w)=>{let s=0,t=0;for(const k in w){s+=p.at[k]*w[k];t+=w[k]}return s/t};
-function roleBase(){for(const g in ROLES){const ps=P.filter(p=>p.pos.some(x=>RG[x]===g));RB0[g]=ROLES[g].map(r=>ps.reduce((a,p)=>a+wavg(p,r[2])-p.o,0)/ps.length)}}
+function roleBase(){for(const g in ROLES){const ps=P.slice(0,255).filter(p=>p.pos.some(x=>RG[x]===g));RB0[g]=ROLES[g].map(r=>ps.reduce((a,p)=>a+wavg(p,r[2])-p.o,0)/ps.length)}}
 const roleFit=(p,pos,i)=>{const g=RG[pos];if((p.g==='K')!==(g==='GK'))return -3;return clamp(Math.round((wavg(p,ROLES[g][i][2])-p.o-RB0[g][i])/2.5),-3,3)};
 const roleOf=(t,i)=>{const r=(t.roles||[])[i]|0,n=ROLES[RG[F[t.form][i][0]]].length;return r<n&&r>=0?r:0};
 const bestRole=(p,pos)=>{const a=ROLES[RG[pos]];let b=0;a.forEach((r,i)=>{if(roleFit(p,pos,i)>roleFit(p,pos,b))b=i});return b};

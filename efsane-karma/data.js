@@ -134,6 +134,17 @@ const F = {
 '3-5-2':[['GK',50,5],['CB',22,22],['CB',50,20],['CB',78,22],['LM',11,52],['CM',33,54],['DM',50,41],['CM',67,54],['RM',89,52],['ST',34,82],['ST',66,82]],
 '3-4-3':[['GK',50,5],['CB',22,22],['CB',50,20],['CB',78,22],['LM',11,52],['CM',37,47],['CM',63,47],['RM',89,52],['LW',20,77],['ST',50,85],['RW',80,77]],
 '5-3-2':[['GK',50,5],['LB',9,33],['CB',29,21],['CB',50,19],['CB',71,21],['RB',91,33],['CM',26,53],['DM',50,45],['CM',74,53],['ST',34,82],['ST',66,82]]};
+/* Orta saha seçimi: ortadaki her oyuncu DOS (D), MO (C) ya da OOS (A) olabilir. Dizilişin adı '4-3-3', değiştirilmişi '4-3-3:CDA' gibi tutulur.
+   Çeşitler listelerde görünmez (Object.keys yalnızca ana dizilişleri verir) ama F[ad] ile okunur. */
+const MIDL={DM:'D',CM:'C',AM:'A'},MIDP={D:'DM',C:'CM',A:'AM'},MIDY={D:42,C:50,A:62};
+const bf=f=>String(f||'').split(':')[0],midsOf=f=>F[bf(f)].map((s,i)=>MIDL[s[0]]?i:-1).filter(i=>i>=0),midKey=f=>midsOf(f).map(i=>MIDL[F[f][i][0]]).join('');
+const setMid=(f,i,pos)=>{const b=bf(f),m=midsOf(f),k=midKey(f).split('');if(m.indexOf(i)<0||!MIDL[pos])return f;k[m.indexOf(i)]=MIDL[pos];const q=k.join('');return q===midKey(b)?b:b+':'+q};
+for(const b of Object.keys(F)){const m=midsOf(b),b0=midKey(b);for(let n=0;n<3**m.length;n++){let k='',z=n;for(let i=0;i<m.length;i++){k+='DCA'[z%3];z=z/3|0}if(k===b0)continue;
+  const s=F[b].map(x=>[...x]);m.forEach((i,j)=>{if(k[j]!==b0[j]){s[i][0]=MIDP[k[j]];s[i][2]+=MIDY[k[j]]-MIDY[b0[j]]}});
+  // aynı hizada üst üste gelenleri yana aç
+  const o=[...m].sort((a,c)=>s[a][1]-s[c][1]||a-c);for(let r=0;r<12;r++)for(let j=0;j<o.length;j++)for(let q=j+1;q<o.length;q++){const A=s[o[j]],B=s[o[q]],g=19-(B[1]-A[1]);if(g>0&&Math.abs(A[2]-B[2])<10){A[1]-=g/2;B[1]+=g/2}}
+  for(const i of m)s[i][1]=Math.round(Math.max(16,Math.min(84,s[i][1])));
+  Object.defineProperty(F,b+':'+k,{value:s,enumerable:false})}}
 const LINE = {GK:'K',LB:'D',CB:'D',RB:'D',DM:'O',CM:'O',AM:'O',LM:'O',RM:'O',LW:'F',ST:'F',RW:'F'};
 const POSN = {GK:'KL',LB:'SLB',CB:'STP',RB:'SĞB',DM:'DOS',CM:'MO',AM:'OOS',LM:'SLO',RM:'SĞO',LW:'SLK',ST:'SF',RW:'SĞK'};
 const FLAG = {SSCB:'#c8102e','İtalya':'V#008c45,#fff,#cd212a','İspanya':'H#aa151b,#f1bf00,#f1bf00,#aa151b','Almanya':'H#111,#d00,#ffce00','Danimarka':'H#c8102e,#fff,#c8102e','İngiltere':'V#fff,#ce1124,#fff','Hollanda':'H#ae1c28,#fff,#21468b','Çekya':'H#fff,#d7141a','Arjantin':'H#74acdf,#fff,#74acdf','Şili':'H#fff,#d52b1e','Fransa':'V#002395,#fff,#ed2939','Brezilya':'V#009c3b,#ffdf00,#009c3b','Hırvatistan':'H#f00,#fff,#171796','Portekiz':'V#060,#f00,#f00','Romanya':'V#002b7f,#fcd116,#ce1126','Belçika':'V#111,#fae042,#ed2939','Galler':'H#fff,#00ad36','Macaristan':'H#cd2a3e,#fff,#436f4d','K. İrlanda':'V#fff,#ce1124,#fff','Ukrayna':'H#0057b7,#ffd700','Polonya':'H#fff,#dc143c','İsveç':'V#006aa7,#fecc00,#006aa7','Kamerun':'V#007a5e,#ce1126,#fcd116','Liberya':'H#bf0a30,#fff,#bf0a30','Bulgaristan':'H#fff,#00966e,#d62612','Uruguay':'H#fff,#0038a8,#fff','İskoçya':'V#005eb8,#fff,#005eb8'};

@@ -17,7 +17,7 @@ function fit(p,pos,flex=0){
 }
 // Dizilişte birbirine yakın mevkiler arasındaki kimya bağları
 const LINKS = {};
-for(const k in F){const s=F[k],set=new Set();
+for(const k of Object.getOwnPropertyNames(F)){const s=F[k],set=new Set();
   const d=(a,b)=>Math.hypot(a[1]-b[1],(a[2]-b[2])*1.05);
   s.forEach((a,i)=>{const o=s.map((b,j)=>[j,d(a,b)]).filter(x=>x[0]!==i).sort((x,y)=>x[1]-y[1]);const lim=o[1][1]+.6;
     for(const [j,q] of o)if(q<=lim)set.add(Math.min(i,j)+'-'+Math.max(i,j))});
@@ -45,7 +45,7 @@ function chem(xi,form,ci,ov,cx=0){
   const per=xi.map((id,i)=>{const p=P[id];if(!p)return null;
     const ft=fit(p,sl[i][0],c?.m.flex);
     let v=2+(n[i][1]?5*Math.min(1,n[i][0]/n[i][1]/1.1):0)+(ov?.r?.includes(id)?0:styleFit(c,p))+(ft===1?1:0)+(c?.m.chem||0)+cx;
-    if(c&&c.f.includes(form))v+=.5;
+    if(c&&c.f.includes(bf(form)))v+=.5;
     return clamp(Math.round(v*(ft<.9?.6:1)),0,10)});
   const ok=per.filter(x=>x!=null);
   return{per,links,team:ok.length?Math.round(ok.reduce((a,b)=>a+b,0)/ok.length*10):0};
@@ -96,7 +96,7 @@ const MENT={'-2':[.58,.6],'-1':[.77,.79],0:[1,1],1:[1.21,1.2],2:[1.4,1.46]},PRES
 function newSide(t,i,x={}){return{pf:x.pf||1,fo:x.fo||{},fm:{},late:x.late??null,c0:{...x.cond},ov:x.ov||null,fx:x.fx||[],cx:0,mn:{},i,xi:[...t.xi],bench:[...t.bench],form:t.form,coach:t.coach,ment:t.ment,press:t.press,tk:{...t.tk},roles:t.roles?[...t.roles]:null,sp:{...t.sp},mark:t.mark??null,cpu:t.cpu,cond:{...x.cond},y:{},r:{},off:[],fresh:[],subs:0,g:0,sh:0,on:0,xg:0,pos:0,foul:0,cor:0}}
 // Günlük form: sezon formu ve biraz şans. -1 kötü gün, +1 harika gün. Kaleciler çok daha az etkilenir
 const FORM=4,dayForm=M=>M.T.forEach(s=>{for(const id of [...s.xi,...s.bench])if(id!=null)s.fm[id]=Math.round(clamp((s.fo[id]||0)*.5+(R()+R()+R()-1.5)*.9,-1,1)*(P[id].g==='K'?.35:1)*100)/100});
-function newMatch(ta,a,tb,b,ko,seed=Math.random()*2**31|0,ha=false,x=null){const o={rs:seed};return seeded(o,()=>{Object.assign(o,{ha,ref:x?.ref??3,inj:[],pw:null,so:null,n:0,g:0,gp:[],T:[newSide(ta,a,x?.s?.[0]),newSide(tb,b,x?.s?.[1])],m:0,p:1,add:1+(R()*3|0),ko,poss:0,log:[],goals:[],done:false,pen:null});dayForm(o);return o})}
+function newMatch(ta,a,tb,b,ko,seed=Math.random()*2**31|0,ha=false,x=null){const o={rs:seed};return seeded(o,()=>{Object.assign(o,{ha,ref:x?.ref??3,...(x?.car?{car:1}:{}),inj:[],pw:null,so:null,n:0,g:0,gp:[],T:[newSide(ta,a,x?.s?.[0]),newSide(tb,b,x?.s?.[1])],m:0,p:1,add:1+(R()*3|0),ko,poss:0,log:[],goals:[],done:false,pen:null});dayForm(o);return o})}
 const LIM={1:45,2:90,3:105,4:120};
 const nm=id=>P[id].s;
 const bump=(s,id,v)=>{s.r[id]=(s.r[id]??6.4)+v};
@@ -129,8 +129,16 @@ function stepIn(M){
     if(M.m===25&&M.p===1&&M.ref<=2&&tk(s,'tackle')<0){s.cx-=1;push('chem',i,'Hakem düdük çalmıyor, yumuşak kalan takım ikili mücadelelerde eziliyor. Kimya bozuldu.')}
     if(R()<.0015*(1+Math.max(0,tk(S[1-i],'tackle'))*.35))injury(M,i,push)});
   S.forEach((s,i)=>{if(s.cpu)cpuTactics(M,i,push)});
-  const pa=1/(1+Math.exp(-((pw[0].mid-pw[1].mid)*.055+(cm[0].poss||0)-(cm[1].poss||0)+PRESS[S[0].press][0]-PRESS[S[1].press][0]+keep(S[0])-keep(S[1]))));
+  const pa=paOf(S,pw,cm);
   const a=R()<pa?0:1,b=1-a,A=S[a],B=S[b];A.pos++;M.poss=a;
+  const q=qOf(M,a,pw,cm);
+  if(R()<Math.min(q,.6))shot(M,a,pw,cm,push);
+  else if(R()<.27*(cm[b].foul||1)*(1+B.press*.2+tk(B,'tackle')*.35)*(1+(M.ref-3)*.12)*(B.fx.includes('meler')?1.25:1))foul(M,b,push);
+  return ev;
+}
+// Topa sahip olma payı ve bir dakikada pozisyon bulma ihtimali
+const paOf=(S,pw,cm)=>1/(1+Math.exp(-((pw[0].mid-pw[1].mid)*.055+(cm[0].poss||0)-(cm[1].poss||0)+PRESS[S[0].press][0]-PRESS[S[1].press][0]+keep(S[0])-keep(S[1]))));
+function qOf(M,a,pw,cm){const b=1-a,A=M.T[a],B=M.T[b];
   const lead=A.g-B.g;
   let q=.2*GF[CAT]*(M.ha?a?.98:1.02:1)*Math.exp((pw[a].att-pw[b].def)*.035)*MENT[A.ment][0]*MENT[B.ment][1]*PRESS[B.press][1]*(cm[a].att||1)*(cm[b].def||1)*(cm[b].open||1)*insQ(A,B,pw[a],pw[b]);
   if(cm[a].counter)q*=1+cm[a].counter*(1+(B.ment>0?1:0)+(cm[b].open?1:0));
@@ -140,10 +148,7 @@ function stepIn(M){
   if(cm[a].under&&tot(pw[a])<tot(pw[b]))q*=cm[a].under;
   if(M.m>85)q*=1.12;
   if(A.fx.includes('kadi'))q*=.955;if(B.fx.includes('kadi'))q*=1.045;
-  if(R()<Math.min(q,.6))shot(M,a,pw,cm,push);
-  else if(R()<.27*(cm[b].foul||1)*(1+B.press*.2+tk(B,'tackle')*.35)*(1+(M.ref-3)*.12)*(B.fx.includes('meler')?1.25:1))foul(M,b,push);
-  return ev;
-}
+  return q}
 // Talimatların topa sahip olmaya etkisi
 function keep(s){const ps=s.xi.filter(x=>x!=null&&P[x].g!=='K'),pas=ps.reduce((a,x)=>a+P[x].at[2],0)/(ps.length||1)-(77-ADJ);
   return -tk(s,'tempo')*.05+(tk(s,'pass')<0?.03+pas*.01:tk(s,'pass')>0?-.06:0)+tk(s,'line')*.05+tk(s,'trans')*.04-tk(s,'width')*.02}
@@ -157,12 +162,14 @@ function insQ(A,B,pa,pb){
   const z=tk(A,'focus');if(z)q*=clamp(.98*Math.exp(flank(A,pa.e,B,pb.e,z)*.016),.8,1.25);
   return q;
 }
+const KND=['in','out','head','one','fk','pen'],KBS={in:.125,out:.042,head:.1,one:.33,fk:.075,pen:.77};
+const kindW=(M,A,B,ca)=>({in:44*(1-tk(A,'width')*.12),out:25*(1+(tk(B,'line')<0?.35:0)),head:15*(ca.set||1)*(1+tk(A,'width')*.4)*(tk(A,'pass')>0?1.15:1),one:11*(1+(ca.counter||0)*2)*(tk(B,'line')>0?1.55:tk(B,'line')<0?.6:1)*(tk(A,'pass')>0?1.25:1)*(B.roles&&roleOf(B,0)===1?.85:1),fk:4*(ca.set||1),pen:1.5*(1+(M.ref-3)*.18)*(B.fx.includes('meler')?1.25:1)});
 function shot(M,a,pw,cm,push){
   const b=1-a,A=M.T[a],B=M.T[b],sl=F[A.form];
   const on=A.xi.map((id,i)=>({id,i,pos:sl[i][0]})).filter(x=>x.id!=null&&x.pos!=='GK');
   if(!on.length)return;
   const at=(x,k)=>P[x.id].g==='K'?30:P[x.id].at[k];
-  const kind=pickW(['in','out','head','one','fk','pen'],k=>({in:44*(1-tk(A,'width')*.12),out:25*(1+(tk(B,'line')<0?.35:0)),head:15*(cm[a].set||1)*(1+tk(A,'width')*.4)*(tk(A,'pass')>0?1.15:1),one:11*(1+(cm[a].counter||0)*2)*(tk(B,'line')>0?1.55:tk(B,'line')<0?.6:1)*(tk(A,'pass')>0?1.25:1)*(B.roles&&roleOf(B,0)===1?.85:1),fk:4*(cm[a].set||1),pen:1.5*(1+(M.ref-3)*.18)*(B.fx.includes('meler')?1.25:1)})[k]);
+  const kind=pickW(KND,k=>kindW(M,A,B,cm[a])[k]);
   const SW={ST:5,LW:4,RW:4,AM:3,LM:2,RM:2,CM:1.5,DM:.7,LB:.5,RB:.5,CB:.25};
   const rl=x=>A.roles?ROLES[RG[x.pos]][roleOf(A,x.i)][3]:[1,1],tid=k=>on.find(x=>x.id===taker(A,k));
   let sh;
@@ -177,7 +184,7 @@ function shot(M,a,pw,cm,push){
     return}
   let as=kind==='fk'?null:R()<.84?pickW(on.filter(x=>x!==sh).concat(on.length<2?[sh]:[]),x=>Math.pow(at(x,2)/80,5)*(WM[x.pos]+WA[x.pos])*rl(x)[1]):null;
   const corner=kind==='head'&&R()<.45;if(corner){const c=tid('ck');if(c&&c!==sh)as=c;A.cor++}
-  const base={in:.125,out:.042,head:.1,one:.33,fk:.075,pen:.77}[kind]*(kind==='pen'?1:.75+R()*.5);
+  const base=KBS[kind]*(kind==='pen'?1:.75+R()*.5);
   const skill=kind==='head'?(at(sh,5)*.6+at(sh,1)*.4):at(sh,1);
   const e=pw[a].e[sh.i];
   const q=clamp(base*(kind==='pen'?1:Math.exp((skill-88+ADJ)*.02+(e-91+ADJ)*.018+(corner&&as?(at(as,2)-85+ADJ)*.012:0)))*Math.exp(-(pw[b].gk-93+ADJ)*.022),.01,.92);
@@ -212,11 +219,12 @@ function shot(M,a,pw,cm,push){
 function foul(M,b,push){
   const B=M.T[b];B.foul++;
   const on=B.xi.map((id,i)=>({id,pos:F[B.form][i][0]})).filter(x=>x.id!=null&&x.pos!=='GK');if(!on.length)return;
-  const f=pickW(on,x=>({CB:2,DM:3,CM:2,LB:1.6,RB:1.6}[x.pos]||.8)*(B.y[x.id]?.22:1)).id,r=R();
-  const yl=(.17+tk(B,'tackle')*.05)*(1+(M.ref-3)*.2),dr=.006*(1+(M.ref-3)*.25);
-  if(r>=.994){push('var',b,`VAR hakemi çağırdı: ${nm(f)} için kırmızı kart ihtimali...`,{});if(R()<.5){push('varno',b,`Hakem monitörden döndü, ${nm(f)} için karar sarı kart.`,{yc:B.y[f]?0:1});if(!B.y[f]){B.y[f]=1;bump(B,f,-.25)}return}}
-  if(r>=.994||r<dr||(r<yl&&B.y[f])){const two=r<.994&&!!B.y[f];B.xi[B.xi.indexOf(f)]=null;B.off.push(f);bump(B,f,-1.5);push('red',b,two?`İkinci sarıdan KIRMIZI! ${nm(f)} oyun dışı!`:`Direkt KIRMIZI KART! ${nm(f)} takımını eksik bıraktı!`,{id:f})}
-  else if(r<yl){B.y[f]=1;bump(B,f,-.25);push('yellow',b,`Sert müdahale, ${nm(f)} sarı kart gördü.`,{id:f});if(M.ref>=4&&tk(B,'tackle')>0&&B.cx>-2){B.cx-=.5;if(B.cx===-.5)push('chem',b,'Hakem sert oyuna göz yummuyor, takımın sinirleri gerildi. Kimya düşüyor.')}}
+  const f=pickW(on,x=>({CB:2,DM:3,CM:2,LB:1.6,RB:1.6}[x.pos]||.8)*(B.y[x.id]?.1:1)).id,r=R();
+  // Kırmızı kart nadirdir. Takım bir kişi eksildikten sonra çok daha seyrek çıkar, bir takım en fazla iki kırmızı görür
+  const rd=B.rd|0,rk=rd>1?0:rd?.12:1,vb=1-.003*rk,yl=(.17+tk(B,'tackle')*.035)*(1+(M.ref-3)*.15),y2=rk?yl*rk*.65:-1,dr=.0025*(1+(M.ref-3)*.25)*rk;
+  if(r>=vb){push('var',b,`VAR hakemi çağırdı: ${nm(f)} için kırmızı kart ihtimali...`,{});if(R()<.5){push('varno',b,B.y[f]?`Hakem monitörden döndü, kırmızı kart yok. ${nm(f)} oyunda kalıyor.`:`Hakem monitörden döndü, ${nm(f)} için karar sarı kart.`,{yc:B.y[f]?0:1});if(!B.y[f]){B.y[f]=1;bump(B,f,-.25)}return}}
+  if(r>=vb||r<dr||(r<y2&&B.y[f])){const two=r<vb&&r>=dr;B.rd=rd+1;B.xi[B.xi.indexOf(f)]=null;B.off.push(f);bump(B,f,-1.5);push('red',b,two?`İkinci sarıdan KIRMIZI! ${nm(f)} oyun dışı!`:`Direkt KIRMIZI KART! ${nm(f)} takımını eksik bıraktı!`,{id:f})}
+  else if(r<yl&&!B.y[f]){B.y[f]=1;bump(B,f,-.25);push('yellow',b,`Sert müdahale, ${nm(f)} sarı kart gördü.`,{id:f});if(M.ref>=4&&tk(B,'tackle')>0&&B.cx>-2){B.cx-=.5;if(B.cx===-.5)push('chem',b,'Hakem sert oyuna göz yummuyor, takımın sinirleri gerildi. Kimya düşüyor.')}}
 }
 function sub(M,i,out,inn,push){
   const s=M.T[i],k=s.xi.indexOf(out);if(s.subs>=MAXSUB||k<0||!s.bench.includes(inn)||M.done||(inn===s.late&&M.p<2))return false;
@@ -238,9 +246,9 @@ const dur=p=>{let h=3;for(const c of p.n)h=(h*33+c.charCodeAt(0))>>>0;const z=(p
 function injury(M,i,push){
   const s=M.T[i],on=s.xi.map((id,k)=>({id,k})).filter(x=>x.id!=null);if(on.length<8)return;
   const {id,k}=pickW(on,x=>[2.2,1.1,.5][dur(P[x.id])]*(1+(100-(s.cond[x.id]??100))/45)*(x.k?1:.35)),r=R();
-  const n=r<.4?0:r<.72?1:r<.88?2+(R()*2|0):r<.96?4+(R()*3|0):99;M.inj.push({id,s:i,n});
+  const n=r<.4?0:r<.72?1:r<.88?2+(R()*2|0):r<.96?4+(R()*3|0):r<.985||!M.car?99:999;M.inj.push({id,s:i,n});
   if(!n){s.cond[id]=Math.max(25,(s.cond[id]??100)-12);push('inj',i,`${nm(id)} darbe aldı ama oyuna devam ediyor. Enerjisi düştü.`,{id,n});return}
-  const w=n>90?'Sezonu kapattı!':`${n} maç yok.`;let best=null;
+  const w=n>900?'Futbolu bırakmak zorunda kaldı!':n>90?'Sezonu kapattı!':`${n} maç yok.`;let best=null;
   if(s.subs<MAXSUB)for(const b of s.bench){if(b===s.late&&M.p<2)continue;const v=P[b].o*fit(P[b],F[s.form][k][0]);if(!best||v>best[0])best=[v,b]}
   push('inj',i,`${nm(id)} sakatlandı ve devam edemiyor. ${w}`,{id,n});
   if(best)sub(M,i,id,best[1],push);else{s.xi[k]=null;s.off.push(id);push('note',i,'Yedek ya da değişiklik hakkı kalmadı, takım eksik devam ediyor.')}
@@ -283,3 +291,18 @@ function autoPick(t,taken,noise=2.5){
   }else for(const p of free){if((p.g==='K')!==(!t.bench.some(b=>P[b].g==='K')&&free.some(q=>q.g==='K')&&t.bench.length>1))continue;const same=t.bench.filter(b=>P[b].g===p.g).length;const v=p.o+planFit(c,p)-same*6+R()*noise;if(!best||v>best[0])best=[v,p.id]}
   return best[1];
 }
+
+/* ---------- Rapor: maçı oynatmadan iki takımın gol beklentisini hesapla ---------- */
+const SWT={ST:5,LW:4,RW:4,AM:3,LM:2,RM:2,CM:1.5,DM:.7,LB:.5,RB:.5,CB:.25};
+// t: iki kadro, x: maç bağlamı. Dönen: [gol beklentisi ev, dep], [kazanma, beraberlik, kaybetme], güçler
+function foresee(t,x,ha){
+  const M={T:[newSide(t[0],0,x.s[0]),newSide(t[1],1,x.s[1])],ref:x.ref,ha,m:45},S=M.T;
+  S.forEach((s,i)=>{const m=C[s.coach].m;for(const id of s.xi)if(id!=null){s.fm[id]=(s.fo[id]||0)*.5*(P[id].g==='K'?.35:1);s.cond[id]=Math.max(25,(s.cond[id]??100)-45*(.20+(100-ADJ-P[id].at[P[id].g==='K'?4:5])*.007)*(P[id].g==='K'?.3:1)*(m.tire||1)*PRESS[s.press][2]*(1+tk(s,'tempo')*.1+tk(s,'trans')*.08+tk(s,'line')*.03))}
+    if(M.ref<=2&&tk(s,'tackle')<0)s.cx=-.75;if(M.ref>=4&&tk(s,'tackle')>0)s.cx=-.9});
+  const pw=S.map((s,i)=>power(s,s.cond,S[1-i].mark)),cm=S.map(s=>C[s.coach].m),pa=paOf(S,pw,cm);
+  const L=[0,1].map(a=>{const A=S[a],B=S[1-a],W=kindW(M,A,B,cm[a]),sl=F[A.form],on=A.xi.map((id,i)=>[id,i,sl[i][0]]).filter(q=>q[0]!=null&&q[2]!=='GK');let n=0,v=0,wt=0,c=0;
+    for(const[id,i,p]of on){const w=SWT[p]*Math.pow((P[id].g==='K'?30:P[id].at[1])/85,3)*Math.pow(pw[a].e[i]/90,2);n+=w;v+=w*Math.exp((P[id].at[1]-88+ADJ)*.02+(pw[a].e[i]-91+ADJ)*.018)}
+    const sk=v/(n||1),gk=Math.exp(-(pw[1-a].gk-93+ADJ)*.022);for(const k of KND){wt+=W[k];c+=W[k]*KBS[k]*(k==='pen'?1:sk*gk)}
+    return 93*(a?1-pa:pa)*Math.min(.6,qOf(M,a,pw,cm)*1.03)*c/wt*.935});
+  const po=(l,n)=>{let p=Math.exp(-l);for(let i=1;i<=n;i++)p*=l/i;return p},w=[0,0,0];for(let i=0;i<11;i++)for(let j=0;j<11;j++)w[i>j?0:i===j?1:2]+=po(L[0],i)*po(L[1],j);
+  return{L,w,pw}}

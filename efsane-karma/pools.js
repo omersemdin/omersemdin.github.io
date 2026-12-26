@@ -677,4 +677,4 @@ wc:{n:'Dünya, güncel',d:'2026-27 sezonunun yıldızları, 40 hoca',P:mk(XWC,0)
 t:{n:'Süper Lig, tüm zamanlar',d:'Türkiye liginden geçen efsaneler, 40 hoca',P:mk(XT,0),C:ids(CT)},
 tc:{n:'Süper Lig, güncel',d:'2026-27 kadroları, 40 hoca',P:mk(XTC,0),C:ids(CT)}};
 let CAT='w',ADJ=0;
-function usePool(c){if(!CATS[c])c='w';if(CAT===c&&ADJ!==null&&P===CATS[c].P)return;CAT=c;P=CATS[c].P;C=CATS[c].C;ADJ=91.4-P.reduce((a,p)=>a+p.o,0)/P.length;roleBase()}
+function usePool(c){if(!CATS[c])c='w';if(CAT===c&&ADJ!==null&&P===CATS[c].P)return;CAT=c;P=CATS[c].P;C=CATS[c].C;ADJ=91.4-P.slice(0,255).reduce((a,p)=>a+p.o,0)/255;roleBase()}

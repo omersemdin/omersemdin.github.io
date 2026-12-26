@@ -12,7 +12,7 @@ const whyP=(S,id)=>{const q=pst(S,id);return q.inj?(q.inj>90?'sezonu kapattı':`
 const setP=(S,id,k,v)=>{const q=((S.pl??={})[id]??={});if(v)q[k]=v;else delete q[k];if(!Object.keys(q).length)delete S.pl[id]};
 const setF=(S,id,v)=>{v=Math.round(clamp(v,60,100)*10)/10;setP(S,id,'f',v>=100?0:v)};
 const squad=t=>[...t.xi.filter(x=>x!=null),...t.bench];
-const freeP=S=>{const u=new Set(S.T.flatMap(squad));return P.filter(p=>!u.has(p.id))};
+const freeP=S=>{const u=new Set(S.T.flatMap(squad));return P.filter(p=>!p.rt&&!u.has(p.id))};
 const benchOk=(S,t)=>t.bench.filter(id=>okP(S,id)).slice(0,BENCH);
 const slotV=(S,id,pos)=>id==null||!okP(S,id)?0:(P[id].g==='K')!==(pos==='GK')?.5:P[id].o*Math.pow(fit(P[id],pos),1.5)*(1-(100-fresh_(S,id))*.004);
 // Oynayamayacak oyuncuları ilk 11'den çıkar. best: en iyi ve en dinç 11'i kur (bilgisayar)
@@ -30,11 +30,17 @@ function afterMatch(S,f,M,ln=[]){
       setF(S,id,mn?(q.f??100)-LOSS[dur(P[id])]*Math.min(120,mn)/90:100);if(ln.includes(id))continue;
       if(M.log.some(o=>o.k==='red'&&o.id===id)){setP(S,id,'ban',1);bad.push([id,k,'r'])}
       else if(s.y[id]){const y=(pst(S,id).y||0)+1;if(y>=3){setP(S,id,'y',0);setP(S,id,'ban',1);bad.push([id,k,'s'])}else setP(S,id,'y',y)}}
-    for(const x of M.inj)if(x.s===k&&x.n&&!ln.includes(x.id)&&squad(t).includes(x.id)){setP(S,x.id,'inj',x.n);bad.push([x.id,k,x.n]);if(S.opt?.fan);else if(t.cpu)signBest(S,t,x.id);else t.tok=(t.tok||0)+1}});
+    for(const x of M.inj)if(x.s===k&&x.n&&!ln.includes(x.id)&&squad(t).includes(x.id)){if(x.n>900&&S.dev){bad.push([x.id,k,x.n]);continue}setP(S,x.id,'inj',x.n);bad.push([x.id,k,x.n]);if(S.opt?.fan);else if(t.cpu)signBest(S,t,x.id);else t.tok=(t.tok||0)+1}});
   for(const t of S.T)fixXI(S,t,false);
   return bad;
 }
 function signBest(S,t,out){const g=P[out].g,p=freeP(S).filter(p=>p.g===g&&okP(S,p.id)).sort((a,b)=>b.o-a.o)[0];if(p)t.bench.push(p.id)}
+/* ---- Antrenman: maç başına en fazla 3 oyuncu. Form yükselir, enerji 15 düşer ---- */
+const TRN=3,TRE=15,trOf=(t,m)=>t.tr?.m===m?t.tr.L:[];
+const trNo=(S,t,id,m)=>pst(S,id).inj?'sakat':trOf(t,m).includes(id)?'yaptı':(pst(S,id).fo||0)>=1?'formu en üstte':fresh_(S,id)<75?'çok yorgun':'';
+function train(S,t,id,m){if(!squad(t).includes(id)||trNo(S,t,id,m)||trOf(t,m).length>=TRN)return false;t.tr={m,L:[...trOf(t,m),id]};setP(S,id,'fo',Math.round(Math.min(1,Math.max(.6,(pst(S,id).fo||0)+.8))*100)/100);setF(S,id,(pst(S,id).f??100)-TRE);if(S.dev&&devAdd(S,id,.1*devLen(S)))devUp(S);return true}
+// Bilgisayar yalnızca formsuz ve dinç oyuncularını çalıştırır
+const cpuTrain=(S,t,m)=>squad(t).filter(id=>formOf(S,id)<0&&fresh_(S,id)>=92&&okP(S,id)).slice(0,2).forEach(id=>train(S,t,id,m));
 /* ---- Ödüller ve cezalar ---- */
 const RW={loan:['Ödünç oyuncu','Rakibin dışındaki bir takımdan bir oyuncu bu maç senin için oynar.'],boost:['Player Boost','Seçtiğin oyuncu +3 güçlenir ve herkese yeşil kimya verir.'],drain:['Kondisyon düşürme','Rakip takım maça %85 enerjiyle başlar.'],stain:['Oyuncu lekeleme','Rakibin en iyi oyuncusu 3 reyting düşer, herkese kırmızı kimya verir, hocasından güç alamaz.'],out5:['Adam eksiltme','Rakibin bir oyuncusu sakatlanır, ilk yarının son 5 dakikasını bir kişi eksik oynarlar.'],ital:['Italiano futbolu','Takımın maça %110 enerjiyle başlar.']};
 const PN={yorgun:['Yorgun takım','Takım maça %85 enerjiyle başlar, rakip kondisyon düşürme kullanırsa %75.'],depre:['Depresyon','En iyi oyuncun 3 reyting düşer, herkese kırmızı kimya verir, hocasından güç alamaz.'],kadi:['Kadıköy deplasmanı','Kazanma şansın %3 düşer.'],meler:['Halil Umut Meler','Takımına daha çok faul çalınır, kart riskin %25 artar.'],altin:['Hamit Altıntop','Şutlarının direkte patlama ihtimali %10 artar.'],cikar:['Oyuncu çıkarma','Rakip, kaleci dışında bir oyuncunu yedeğe çeker. O oyuncu ancak ikinci yarıda oyuna girebilir.']};
@@ -48,7 +54,7 @@ function applyCut(S,t,id){const k=t.xi.indexOf(id);if(k<1||P[id].g==='K')return 
   t.xi[k]=m[1];t.bench.splice(t.bench.indexOf(m[1]),1,id);if(t.roles)t.roles[k]=bestRole(P[m[1]],pos);for(const q in t.sp||{})if(t.sp[q]===id)t.sp[q]=null;t.late=id;return true}
 // Hakem, yorgunluk, ödül ve cezalardan maç bağlamı üret. t: iki kadro, rw: kullanılan ödüller, pn: çekilen cezalar
 function makeCtx(S,f,t,rw,pn){
-  return{ref:refOf(f)[1],s:[0,1].map(k=>{const o=1-k,m=rw[k]?.k,e=rw[o]?.k,p=pn[k],tired=p==='yorgun',cap=tired&&e==='drain'?.75:tired||e==='drain'?.85:1,cond={};
+  return{ref:refOf(f)[1],...(S.dev?{car:1}:{}),s:[0,1].map(k=>{const o=1-k,m=rw[k]?.k,e=rw[o]?.k,p=pn[k],tired=p==='yorgun',cap=tired&&e==='drain'?.75:tired||e==='drain'?.85:1,cond={};
     for(const id of [...t[k].xi,...t[k].bench])if(id!=null){const v=Math.round(fresh_(S,id)*cap*(m==='ital'?1.1:1));if(v!==100)cond[id]=v}
     const g=m==='boost'&&rw[k].id!=null?[rw[k].id]:null,r=[];if((e==='stain'||p==='depre')&&topP(t[k])!=null)r.push(topP(t[k]));
     const fx=[];if(e==='out5')fx.push('out5');if(['kadi','meler','altin'].includes(p))fx.push(p);
@@ -91,14 +97,21 @@ function drawBets(S,r){
 const WINDOW=3,winGap=S=>S.opt?.fan?1:WINDOW; // fantezide her hafta
 const playedRounds=S=>{const n=S.res.length;if(!S.fx[n]||S.fx[n].fin)return 0;if(S.T.length===2)return n;const j=S.fx.findIndex((f,i)=>i>=n&&f.r<100);if(j<0)return 0;const r=S.fx[j].r;return S.fx.some((f,i)=>i<n&&f.r===r)?0:r-1};
 // st: 0 serbest oyuncu, 1 takas. ord: sıra, at: sıradaki, ps: üst üste pas, of: açık teklif {a,b,g,w,to}
-function openWindow(S){const r=playedRounds(S);if(!r||r%winGap(S)||S.wd===r||S.T.every(t=>t.cpu))return false;S.wd=r;S.win={r,st:0,done:{},ord:table_(S),at:0,ps:0,of:null,log:[]};S.T.forEach((t,i)=>{if(t.cpu)cpuFree(S,i)});stepWin(S);return true}
+// Önce menajerlere sorulur. Oy vermeyen "olmasın" sayılır, eşitlikte oda kurucusu karar verir
+function openWindow(S){const r=playedRounds(S);if(!r||r%winGap(S)||S.wd===r||S.T.every(t=>t.cpu))return false;S.wd=r;S.wv={r,st:'v',b:{}};return true}
+const wvH=S=>S.T.map((t,i)=>t.cpu?-1:i).filter(i=>i>=0);
+function wvEnd(S,ok){const r=S.wv?.r;S.wv=null;S.wl=[r,+!!ok];if(ok&&r)openWin(S,r)}
+// force: süre doldu. true dönerse oylama bitti
+function wvStep(S,force){const w=S.wv;if(!w||w.st!=='v')return false;const h=wvH(S);if(!force&&h.some(i=>w.b[i]==null))return false;const y=h.filter(i=>w.b[i]===1).length,n=h.length-y;if(y===n&&y){w.st='h';return false}wvEnd(S,y>n);return true}
+function openWin(S,r){S.win={r,st:0,done:{},ord:table_(S),at:0,ps:0,of:null,log:[]};S.T.forEach((t,i)=>{if(t.cpu)cpuFree(S,i)});stepWin(S);return true}
 let table_=S=>S.T.map((_,i)=>i);
 const wlog=(S,t)=>{S.win.log.unshift(t);S.win.log.length=Math.min(S.win.log.length,12)};
 // Oyuncuları kadrolar arasında değiştir
 function swapIn(t,out,inn){const k=t.xi.indexOf(out);if(k>=0){t.xi[k]=inn;if(t.roles)t.roles[k]=bestRole(P[inn],F[t.form][k][0])}else t.bench[t.bench.indexOf(out)]=inn;for(const q in t.sp||{})if(t.sp[q]===out)t.sp[q]=null}
 const keepers=t=>squad(t).filter(x=>P[x].g==='K').length;
 const badSwap=(t,out,inn)=>P[out].g==='K'&&P[inn].g!=='K'&&keepers(t)<2?'Takımda en az bir kaleci kalmalı':'';
-function tidy(S,t){const x=t.xi.filter(v=>v!=null);if(x.length===11){t.xi=arrange(x,t.form,t.coach);t.roles=autoRoles(t)}fixXI(S,t,!!t.cpu)}
+// Gerçek kişilerin dizilişine dokunulmaz: gelen oyuncu gidenin yerine geçer
+function tidy(S,t){const x=t.xi.filter(v=>v!=null);if(t.cpu&&x.length===11){t.xi=arrange(x,t.form,t.coach);t.roles=autoRoles(t)}fixXI(S,t,!!t.cpu)}
 function freeSwap(S,i,out,inn){const t=S.T[i];if(swLeft(S,i)<1||!squad(t).includes(out)||!freeP(S).some(p=>p.id===inn)||badSwap(t,out,inn)||poor(t,out,inn))return false;pay(t,out,inn);swapIn(t,out,inn);tidy(S,t);swUse(S,i);if(swLeft(S,i)<1)S.win.done[i]=1;wlog(S,[i,out,inn]);return true}
 const worth=(S,t,id)=>P[id].o+planFit(C[t.coach],P[id])*.6-(pst(S,id).inj?Math.min(8,pst(S,id).inj*2):0)-(100-fresh_(S,id))*.06;
 function cpuFree(S,i){const t=S.T[i];let b=null;const fr=freeP(S);for(const o of squad(t))for(const p of fr){if(p.g!==P[o].g||poor(t,o,p.id))continue;const v=worth(S,t,p.id)-worth(S,t,o);if(v>1&&(!b||v>b[0]))b=[v,o,p.id]}if(b)freeSwap(S,i,b[1],b[2]);S.win.done[i]=1}

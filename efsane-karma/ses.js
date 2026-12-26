@@ -10,6 +10,9 @@ const SES=(()=>{
   const api={get on(){return on},wake,
     toggle(){on=!on;try{localStorage.setItem('efsane-karma-ses',on?'1':'0')}catch(e){}if(on)wake();else api.crowd(false);return on},
     whistle(n=1){if(ok())for(let i=0;i<n;i++)beep(i*.42,i===n-1?.55:.26)},
+    clap(n=26){if(!ok())return;for(let i=0;i<n;i++)setTimeout(()=>{if(ok())hiss(1100+Math.random()*900,1.4,[[.004,.16+Math.random()*.14],[.05,.03],[.05,0]])},i*105+Math.random()*70)},
+    boo(){if(!ok())return;hiss(300,1.2,[[.25,.5],[1.5,.45],[1.2,0]],210);const t=c.currentTime;for(const f of[104,111,123,139]){const o=c.createOscillator(),g=c.createGain(),b=c.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(f*1.15,t);o.frequency.linearRampToValueAtTime(f*.86,t+2.6);b.type='lowpass';b.frequency.value=420;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+.3);g.gain.linearRampToValueAtTime(.04,t+1.9);g.gain.linearRampToValueAtTime(.0001,t+2.8);o.connect(b);b.connect(g);g.connect(c.destination);o.start(t);o.stop(t+2.9)}},
+    tick(){if(!ok())return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.2)},
     goal(){if(!ok())return;hiss(750,.5,[[.12,.55],[1.1,.6],[1.6,.25],[1.2,0]]);hiss(1500,.8,[[.2,.16],[1.4,.14],[1.4,0]])},
     ooh(){if(ok())hiss(620,1.1,[[.18,.3],[.45,.22],[.7,0]],330)},
     crowd(v){if(!v||!ok()){if(crowd){const x=crowd;crowd=null;try{x.g.gain.linearRampToValueAtTime(.0001,c.currentTime+.4);x.s.stop(c.currentTime+.5)}catch(e){}}return}
