@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -21,6 +21,7 @@
     <nav>
       <a href="#app">Uygulama</a>
       <a href="#derin-analiz">Derin Analiz</a>
+      <a href="#oyun">Oyun</a>
       <a href="#automations">Otomasyonlar</a>
       <a href="#iot">IoT & DIY</a>
       <a href="blog.html">Blog</a>
@@ -171,10 +172,83 @@
       </article>
     </section>
 
+    <!-- OYUN -->
+    <section id="oyun" class="section">
+      <div class="section-head">
+        <span class="mono tag">03 / oyun</span>
+        <h2>Arkadaşlarla oynanan futbol oyunu</h2>
+        <p class="muted">Kurulum ve üyelik istemeyen, telefondan ya da bilgisayardan açılan bir tarayıcı oyunu.</p>
+      </div>
+      <article class="feature card flip">
+        <div class="feature-text">
+          <div class="app-title">
+            <img src="assets/efsane/ikon.webp" alt="Efsane karma ikonu" class="app-icon" width="56" height="56" />
+            <div>
+              <h3>Efsane karma</h3>
+              <p class="exbot-sub">Futbol menajerlik ve lig oyunu</p>
+              <p class="mono small app-sub">Tarayıcı · telefon &amp; bilgisayar</p>
+            </div>
+          </div>
+          <p>
+            <span class="live-badge mono">● yayında · oynanabilir</span><br />
+            Efsane futbolculardan kadronu kurduğun, taktiğini yapıp arkadaşlarınla lig ya da kupa oynadığın bir
+            menajerlik oyunu. Bir oda kurup davet bağlantısını gönderiyorsun, herkes kendi telefonundan katılıyor.
+            İstersen tek telefonda sırayla, istersen bilgisayara karşı oynanıyor.
+          </p>
+
+          <details class="more">
+            <summary>Özellikler <span class="mono">(7)</span></summary>
+            <ul class="checks">
+              <li>9 oyuncu havuzu, her birinde 255 futbolcu ve 40 teknik direktör: Dünya, Süper Lig, Premier Lig ve Şampiyonlar Ligi'nin tüm zamanlar ve güncel kadroları, bir de Süper Lig'in kült oyuncuları</li>
+              <li>Klasik lig (sırayla seçim) ya da 250 altın bütçeli fantezi ligi</li>
+              <li>Önce teknik direktör, sonra 11 oyuncu ve 9 yedek; her hocanın dizilişi ve aradığı özellikler farklı</li>
+              <li>Takım kimyası: aynı ülkeden, aynı kulüpten ve aynı dönemden oyuncular birbiriyle bağ kuruyor</li>
+              <li>Canlı maç: kuşbakışı saha, yakın çekim sahneleri, anlatım, maç sesleri, VAR ve taktik molası</li>
+              <li>Oyun içi bahis, ödül ve ceza çarkı, oylamalar, şike ve şaibe, gizli görev, basın toplantısı</li>
+              <li>Türkiye Kupası, derbiler, hesapla istatistik takibi ve şampiyonlar müzesi</li>
+            </ul>
+          </details>
+
+          <div class="app-notes">
+            <div><span>🔗</span> Davet bağlantısıyla online oda</div>
+            <div><span>🤖</span> 2–8 menajer, insan ya da bilgisayar</div>
+            <div><span>📲</span> Telefonda ana ekrana eklenebiliyor</div>
+          </div>
+          <div class="chips">
+            <span>JavaScript</span><span>HTML Canvas</span><span>Firebase Realtime Database</span><span>Firestore</span><span>Firebase Auth</span><span>Web Audio</span>
+          </div>
+          <div class="hero-actions">
+            <a href="efsane-karma/" class="btn btn-primary" target="_blank" rel="noopener">Oyunu aç</a>
+          </div>
+        </div>
+        <div class="gallery" aria-label="Efsane karma ekran görüntüleri">
+          <div class="gallery-main">
+            <button class="gal-arrow prev" aria-label="Önceki">‹</button>
+            <div class="gallery-track" tabindex="0">
+            <img src="assets/efsane/1_giris.webp" alt="Giriş ve oda kurma ekranı" loading="lazy" />
+            <img src="assets/efsane/2_hoca.webp" alt="Teknik direktör seçimi" loading="lazy" />
+            <img src="assets/efsane/3_kadro.webp" alt="Kadro ve takım kimyası" loading="lazy" />
+            <img src="assets/efsane/4_mac.webp" alt="Canlı maç, kuşbakışı saha" loading="lazy" />
+            <img src="assets/efsane/5_yakin_cekim.webp" alt="Canlı maç, yakın çekim" loading="lazy" />
+            </div>
+            <button class="gal-arrow next" aria-label="Sonraki">›</button>
+          </div>
+          <div class="gallery-dots">
+            <button aria-label="Giriş"></button>
+            <button aria-label="Teknik direktör"></button>
+            <button aria-label="Kadro"></button>
+            <button aria-label="Maç"></button>
+            <button aria-label="Yakın çekim"></button>
+          </div>
+          <p class="mono muted small gal-hint">← kaydır · büyütmek için dokun →</p>
+        </div>
+      </article>
+    </section>
+
     <!-- OTOMASYONLAR -->
     <section id="automations" class="section">
       <div class="section-head">
-        <span class="mono tag">03 / otomasyonlar</span>
+        <span class="mono tag">04 / otomasyonlar</span>
         <h2>İş yerinde aktif kullanılan otomasyonlar</h2>
         <p class="muted">Her biri gerçek bir iş akışında, her gün çalışıyor.</p>
       </div>
@@ -510,7 +584,7 @@
     <!-- IOT & DIY -->
     <section id="iot" class="section">
       <div class="section-head">
-        <span class="mono tag">04 / iot & diy</span>
+        <span class="mono tag">05 / iot & diy</span>
         <h2>Atölyeden projeler</h2>
         <p class="muted">Lehim, ekranlar ve biraz da kod: işten arta kalan zamanlarda yaptıklarım.</p>
       </div>
@@ -564,7 +638,7 @@
     <section id="blog" class="section">
       <div class="section-head row">
         <div>
-          <span class="mono tag">05 / blog</span>
+          <span class="mono tag">06 / blog</span>
           <h2>Gezi, Spor & Oyun</h2>
           <p class="muted">İş dışında kalan zamanlardan: gittiğim yerler, izlediğim maçlar, bitirdiğim oyunlar.</p>
         </div>
@@ -576,7 +650,7 @@
     <!-- YETENEKLER -->
     <section id="skills" class="section">
       <div class="section-head">
-        <span class="mono tag">06 / yetenekler</span>
+        <span class="mono tag">07 / yetenekler</span>
         <h2>Kullandığım araçlar</h2>
       </div>
       <div class="skills">
@@ -602,7 +676,7 @@
     <!-- İLETİŞİM -->
     <section id="contact" class="section contact">
       <div class="card contact-card">
-        <span class="mono tag">07 / iletişim</span>
+        <span class="mono tag">08 / iletişim</span>
         <h2>Birlikte bir şey otomatiğe bağlayalım.</h2>
         <p class="muted">Bir fikriniz, bir projeniz ya da bir rota veya oyun öneriniz mi var? Yazın, konuşalım.</p>
         <div class="hero-actions center">
@@ -635,7 +709,7 @@
     © <span id="year"></span> Ömer Buğra Şemdin · GitHub Pages ile yayında
   </footer>
 
-  <script src="posts.js?v=15"></script>
-  <script src="script.js?v=15"></script>
+  <script src="posts.js?v=16"></script>
+  <script src="script.js?v=16"></script>
 </body>
 </html>

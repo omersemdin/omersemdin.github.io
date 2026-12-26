@@ -127,16 +127,17 @@ document.querySelectorAll(".gallery").forEach((g) => {
   });
   update();
 
-  // Büyük görüntü
+  // Büyük görüntü (pencere tüm galerilerde ortak)
+  imgs.forEach((im, k) => im.addEventListener("click", () => Lightbox.ac(imgs, k, go)));
+});
+
+const Lightbox = (() => {
   const lb = document.getElementById("lightbox");
-  if (!lb) return;
+  if (!lb) return { ac() {} };
   const lbImg = lb.querySelector("img");
-  let li = 0;
-  const show = (k) => { li = (k + imgs.length) % imgs.length; lbImg.src = imgs[li].src; lbImg.alt = imgs[li].alt; };
-  const close = () => { lb.hidden = true; document.body.style.overflow = ""; go(li); };
-  imgs.forEach((im, k) => im.addEventListener("click", () => {
-    show(k); lb.hidden = false; document.body.style.overflow = "hidden";
-  }));
+  let liste = [], li = 0, donus = null;
+  const show = (k) => { li = (k + liste.length) % liste.length; lbImg.src = liste[li].src; lbImg.alt = liste[li].alt; };
+  const close = () => { lb.hidden = true; document.body.style.overflow = ""; donus && donus(li); };
   lb.querySelector(".lb-prev").addEventListener("click", (e) => { e.stopPropagation(); show(li - 1); });
   lb.querySelector(".lb-next").addEventListener("click", (e) => { e.stopPropagation(); show(li + 1); });
   lb.querySelector(".lb-close").addEventListener("click", close);
@@ -155,7 +156,13 @@ document.querySelectorAll(".gallery").forEach((g) => {
     const dx = e.changedTouches[0].clientX - sx; sx = null;
     if (Math.abs(dx) > 40) show(li + (dx < 0 ? 1 : -1));
   });
-});
+  return {
+    ac(imgs, k, geri) {
+      liste = imgs; donus = geri; show(k);
+      lb.hidden = false; document.body.style.overflow = "hidden";
+    },
+  };
+})();
 
 // Tıklanabilir kartlar → detay penceresi
 (() => {
